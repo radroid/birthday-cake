@@ -1,5 +1,6 @@
 "use client";
-import { useState, useSyncExternalStore, useRef } from "react";
+import { revealTiming } from "../lib/reveal";
+import { useEffect, useState, useSyncExternalStore, useRef } from "react";
 import { Cake } from "../components/cake";
 import { Microphone } from "../components/microphone";
 import {
@@ -37,7 +38,22 @@ export default function Home() {
   );
 }
 function Recipient({ path }: { path: string }) {
-  const [done, setDone] = useState(false);
+  const [stage, setStage] = useState<"lit" | "done" | number[]>("lit");
+  const done = stage === "done";
+  const timer = useRef<number>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  function finish(count: number) {
+    const { delays, revealAt } = revealTiming(
+      count,
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    if (!revealAt) {
+      setStage("done");
+      return;
+    }
+    setStage(delays);
+    timer.current = window.setTimeout(() => setStage("done"), revealAt);
+  }
   const cake = cakeFromPath(path);
   if (!cake)
     return (
@@ -66,14 +82,18 @@ function Recipient({ path }: { path: string }) {
           </>
         )}
       </h1>
-      <p>
-        {done
-          ? "A little note for you"
-          : cake.age > candleLimit
+      {!done && (
+        <p>
+          {cake.age > candleLimit
             ? `A wish for year ${cake.age}. Blow to reveal your note.`
             : `Make a wish. Put out ${cake.age} ${cake.age === 1 ? "candle" : "candles"} to reveal your note.`}
-      </p>
-      <Cake count={Math.min(cake.age, candleLimit)} done={done} />
+        </p>
+      )}
+      <Cake
+        count={Math.min(cake.age, candleLimit)}
+        done={done}
+        delays={Array.isArray(stage) ? stage : undefined}
+      />
       {done ? (
         <>
           <div className="party" aria-hidden>
@@ -88,20 +108,26 @@ function Recipient({ path }: { path: string }) {
             ))}
           </div>
           <blockquote
+            className={lengthOf(cake.message) > 100 ? "long" : undefined}
             dir="auto"
             tabIndex={-1}
             ref={(node) => {
               node?.focus();
             }}
           >
+            <span aria-hidden="true" className="heart">
+              ♥
+            </span>
             {cake.message}
           </blockquote>
           <button onClick={() => location.assign("/")}>
             Make a cake for someone
           </button>
         </>
+      ) : stage === "lit" ? (
+        <Microphone finish={() => finish(Math.min(cake.age, candleLimit))} />
       ) : (
-        <Microphone finish={() => setDone(true)} />
+        <p role="status">Your wish is on its way…</p>
       )}
     </>
   );

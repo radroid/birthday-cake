@@ -1,13 +1,19 @@
 export function Cake({
   count,
   done = false,
+  delays,
 }: {
   count: number;
   done?: boolean;
+  delays?: number[];
 }) {
   const colors = ["#f04d63", "#44aeac", "#ffa82e"];
   return (
-    <svg viewBox="0 0 360 248" aria-hidden="true" className="cake">
+    <svg
+      viewBox="0 0 360 248"
+      aria-hidden="true"
+      className={done ? "cake finished" : "cake"}
+    >
       <defs>
         <linearGradient id="sponge">
           <stop stopColor="#b64a29" />
@@ -96,11 +102,29 @@ export function Cake({
             />
             <path stroke="#542535" strokeWidth="2" d="M0 54v-9" />
             {!done && (
-              <g className="fire" style={{ animationDelay: i * -0.23 + "s" }}>
-                <circle cy="36" r="25" fill="url(#halo)" />
-                <path fill="#ff861c" d="M0 19Q-19 46 0 49Q17 46 0 19" />
-                <path fill="#fff9a6" d="M0 31Q-10 48 0 48Q10 48 0 31" />
+              <g
+                className={delays ? "snuff" : undefined}
+                style={{
+                  animationDelay: delays ? delays[i] + "ms" : undefined,
+                }}
+              >
+                <g className="fire" style={{ animationDelay: i * -0.23 + "s" }}>
+                  <circle cy="36" r="25" fill="url(#halo)" />
+                  <path fill="#ff861c" d="M0 19Q-19 46 0 49Q17 46 0 19" />
+                  <path fill="#fff9a6" d="M0 31Q-10 48 0 48Q10 48 0 31" />
+                </g>
               </g>
+            )}
+            {delays && (
+              <path
+                className="smoke"
+                style={{ animationDelay: delays[i] + 65 + "ms" }}
+                d="M0 46 C-10 36 12 34 3 24 S-1 12 4 9"
+                stroke="#ffefd9"
+                strokeLinecap="round"
+                strokeWidth="2"
+                fill="none"
+              />
             )}
           </g>
         );

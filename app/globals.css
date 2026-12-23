@@ -174,3 +174,94 @@ blockquote {
     }
   }
 }
+.cake.finished {
+  width: 61%;
+  margin-bottom: 0;
+}
+blockquote {
+  position: relative;
+  margin: 22px 0 28px;
+  padding: 38px 24px 30px;
+  background: #fffdfa;
+  border: 1px solid #efbdab;
+  border-radius: 20px;
+  box-shadow:
+    0 5px 0 #f5cfbd,
+    0 12px 22px #6111250c;
+  line-height: 1.45;
+  letter-spacing: normal;
+  font-size: 1.65rem;
+  text-wrap: pretty;
+}
+blockquote.long {
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+blockquote:focus:not(:focus-visible) {
+  outline: none;
+}
+blockquote:focus-visible {
+  outline: 3px solid #8d2545;
+  outline-offset: 5px;
+}
+.heart {
+  position: absolute;
+  inset: -19px auto auto calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #b61540;
+  color: white;
+  font:
+    22px/40px Georgia,
+    serif;
+}
+.smoke,
+.snuff {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .snuff {
+    transform-box: fill-box;
+    transform-origin: center 72%;
+    animation: snuff 95ms ease-in both;
+  }
+  @keyframes snuff {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: skewX(-20deg) scale(0.3);
+    }
+  }
+  .smoke {
+    stroke-dasharray: 52;
+    animation: wisp 420ms ease-out both;
+  }
+  @keyframes wisp {
+    0% {
+      opacity: 0.85;
+      stroke-dashoffset: 52;
+    }
+    50% {
+      opacity: 0.7;
+      stroke-dashoffset: 0;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(5px, -9px);
+      stroke-dashoffset: -45;
+    }
+  }
+  blockquote {
+    animation: unfold 0.32s ease-out both;
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
