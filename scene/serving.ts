@@ -11,7 +11,7 @@ export const turnTo = (angle: number) =>
   Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** The little plate: its middle, and the size of its foot, flat and rim. */
-export const dish = { x: 1.66, z: 1.46, foot: 0.58, flat: 0.83, rim: 0.95 };
+export const dish = { x: 1.75, z: 1.54, foot: 0.58, flat: 0.83, rim: 0.95 };
 /** How thick the little plate is under a slice. */
 const dishTop = 0.036;
 /** The direction a served crust points in, which turns a cut face to you. */
@@ -19,7 +19,7 @@ const served = 1.97;
 /** How far the middle of a slice's base is from its tip. */
 export const reach = 0.8;
 /** Far enough from the cake to be carried round it. */
-const clear = 2.45;
+const clear = 2.5;
 const dishWay = Math.atan2(dish.x, dish.z),
   dishFar = Math.hypot(dish.x, dish.z);
 
