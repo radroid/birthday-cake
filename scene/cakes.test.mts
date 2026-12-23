@@ -67,6 +67,27 @@ for (const flavour of Object.keys(flavours) as Style[]) {
       const total = all.reduce((sum, mesh) => sum + triangles(mesh), 0);
       assert.ok(total < 145_000, `${Math.round(total / 1000)}k triangles`);
 
+      // Both sides of the cut meet until the slice leaves.
+      const edges = [new Set<string>(), new Set<string>()];
+      const near = ({ x, y, z }: Vector3) =>
+        [x, y, z].map((n) => Math.round(n * 200)).join();
+      [cake.group, cake.slice].forEach((group, which) => {
+        for (const mesh of meshes(group)) {
+          if (!mesh.name.startsWith("skin")) continue;
+          for (const point of corners(mesh)) {
+            const off = Math.atan2(point.x, point.z) - cake.middle;
+            const past = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
+            if (Math.abs(past - sliceHalf) < 1e-4 && point.y > 0.01)
+              edges[which].add(near(point));
+          }
+        }
+      });
+      const alone = [...edges[1]].filter((point) => !edges[0].has(point));
+      assert.ok(
+        alone.length < edges[1].size * 0.05,
+        `${alone.length} of ${edges[1].size} points on the cut do not meet`,
+      );
+
       let over = 0;
       for (const mesh of meshes(cake.slice))
         for (const { x, y, z } of corners(mesh)) {

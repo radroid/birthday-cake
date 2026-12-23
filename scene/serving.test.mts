@@ -78,3 +78,19 @@ test("A slice reaches its plate without going through anything", () => {
         }
       }
 });
+
+test("Turning the cake while the slice is served never makes it jump", () => {
+  for (let turn = 0; turn < 36; turn++)
+    for (const spin of [-4, -1.5, 1.5, 4]) {
+      const start = cut + (turn / 36) * Math.PI * 2;
+      let last = serve(0, start, 0, start);
+      for (let t = 1; t <= 114; t++) {
+        const next = serve(t / 114, start + (spin * t) / 60, 0, start);
+        const jump = Math.hypot(next.x - last.x, next.z - last.z);
+        assert.ok(jump < 0.5, `${jump.toFixed(1)} in one frame`);
+        assert.ok(Math.abs(turnTo(next.crust - last.crust)) < 0.3);
+        last = next;
+      }
+      assert.ok(Math.hypot(last.x - dish.x, last.z - dish.z) < 0.001);
+    }
+});

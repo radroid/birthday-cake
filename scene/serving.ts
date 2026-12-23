@@ -26,23 +26,25 @@ const dishWay = Math.atan2(dish.x, dish.z),
 /**
  * Where a slice is on its way from the cake (0) to the little plate (1): the
  * middle of its base, and the direction its crust points in. `way` is where
- * the slice was cut, and `lift` is how much taller than usual the stand is.
+ * the cut is now, and `lift` is how much taller than usual the stand is.
+ * `start` is where the cut was when the slice set off. It settles which way
+ * round the slice goes, even if somebody turns the cake meanwhile.
  *
  * It comes straight out, goes round the outside and only then down, so it
  * misses the cake and the stand whichever way somebody left the cake turned.
  */
-export function serve(t: number, way: number, lift: number) {
+export function serve(t: number, way: number, lift: number, start = way) {
   const up = smooth(t / 0.2),
     out = smooth(t / 0.42),
     round = smooth((t - 0.28) / 0.6),
     down = smooth((t - 0.66) / 0.34);
   const far = reach + (clear - reach) * out + (dishFar - clear) * round,
-    at = way + turnTo(dishWay - way) * round;
+    at = way + (start + turnTo(dishWay - start) - way) * round;
   const high = plateTop + lift + 0.2 * up;
   return {
     x: Math.sin(at) * far,
     y: high + (tableTop + dishTop - high) * down,
     z: Math.cos(at) * far,
-    crust: way + turnTo(served - way) * round,
+    crust: way + (start + turnTo(served - start) - way) * round,
   };
 }
