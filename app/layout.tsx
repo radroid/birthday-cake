@@ -1,7 +1,7 @@
 import "./globals.css";
 const title = "A birthday cake for you";
 const description =
-  "Make a wish, blow out the candles and unwrap your birthday note.";
+  "Make a wish and blow out the candles on your birthday cake.";
 export const metadata = {
   title,
   description,

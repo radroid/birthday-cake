@@ -1,33 +1,60 @@
+export const styles = [
+  "chocolate",
+  "vanilla",
+  "strawberry",
+  "rainbow",
+] as const;
+export type Style = (typeof styles)[number];
 export interface CakeData {
   name: string;
   message: string;
   age: number;
+  style: Style;
 }
-const segments =
-  typeof Intl.Segmenter === "function" &&
-  new Intl.Segmenter(undefined, { granularity: "grapheme" });
-export const lengthOf = (text: string) =>
-  text.length > 4096
-    ? text.length
-    : segments
-      ? Array.from(segments.segment(text)).length
-      : Array.from(text).length;
-export const nameLimit = 40,
-  noteLimit = 240,
+export const nameLimit = 50,
+  noteLimit = 200,
   candleLimit = 12;
-const validText = (value: unknown, max: number): value is string =>
-  typeof value === "string" &&
-  value.length <= 4096 &&
-  !!value.trim() &&
-  lengthOf(value) <= max;
-function valid({ name, message, age }: CakeData) {
+const maxBytes = 1400;
+const maxPayload = Math.ceil((maxBytes * 4) / 3);
+const forbidden = /[\p{Cc}\p{Cs}]/u;
+function safeText(value: unknown, limit: number): value is string {
   return (
-    Number.isInteger(age) &&
-    age >= 1 &&
-    age <= candleLimit &&
-    validText(name, nameLimit) &&
-    validText(message, noteLimit)
+    typeof value === "string" &&
+    value.length <= limit &&
+    !forbidden.test(value.replace(/[\r\n\t]/g, ""))
   );
+}
+export function isStyle(value: unknown): value is Style {
+  return styles.some((style) => style === value);
+}
+function parse(data: unknown, modern: boolean): CakeData | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const fields = data as Record<string, unknown>;
+  const first = !modern && "c" in fields;
+  const keys = modern
+    ? ["n", "m", "a", "s"]
+    : first
+      ? ["n", "m", "c", "s"]
+      : ["m", "a", "s"];
+  if (Object.keys(fields).some((key) => !keys.includes(key))) return null;
+  const {
+    n: name = first ? undefined : "",
+    m: message = modern ? "" : undefined,
+    s: style = modern ? "chocolate" : undefined,
+  } = fields;
+  const age = first ? fields.c : fields.a;
+  if (
+    !safeText(name, nameLimit) ||
+    !safeText(message, noteLimit) ||
+    !isStyle(style) ||
+    typeof age !== "number" ||
+    !Number.isInteger(age) ||
+    age < 1 ||
+    age > (modern ? candleLimit : first ? 10 : 150) ||
+    (modern && !name.trim() && !message.trim())
+  )
+    return null;
+  return { name, message, age, style };
 }
 function base64(bytes: string) {
   return btoa(bytes)
@@ -35,51 +62,44 @@ function base64(bytes: string) {
     .replaceAll("/", "_")
     .replace(/=+$/, "");
 }
-export function generateCakeUrl(data: CakeData) {
-  if (!valid(data)) throw Error("Check the name, note and candles.");
-  const bytes = new TextEncoder().encode(
-    JSON.stringify({ n: data.name, m: data.message, a: data.age }),
-  );
-  if (bytes.length > 1400)
-    throw Error("This link is too long. Try a shorter note or fewer emoji.");
+export function generateCakeUrl({
+  name,
+  message,
+  age,
+  style = "chocolate",
+}: Omit<CakeData, "style"> & { style?: Style }) {
+  const payload = {
+    n: name || undefined,
+    m: message || undefined,
+    a: age,
+    s: style === "chocolate" ? undefined : style,
+  };
+  if (!parse(payload, true))
+    throw Error("Add a name or note and remove any unsupported characters.");
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  if (bytes.length > maxBytes)
+    throw Error("The link is too long. Shorten your note.");
   return "/#v1." + base64(String.fromCharCode(...bytes));
 }
 export function decodeCakeData(encoded: string): CakeData | null {
   try {
     const modern = encoded.startsWith("v1.");
     const body = modern ? encoded.slice(3) : encoded;
-    if (body.length > 2000 || !/^[-_A-Za-z0-9]+$/.test(body)) return null;
+    if (body.length > maxPayload || !/^[-_A-Za-z0-9]+$/.test(body)) return null;
     const raw = atob(body.replaceAll("-", "+").replaceAll("_", "/"));
-    if (base64(raw) !== body || raw.length > 1400) return null;
-    if (modern) {
-      const {
-        n: name,
-        m: message,
-        a: age,
-      } = JSON.parse(
-        new TextDecoder("utf-8", { fatal: true }).decode(
+    if (base64(raw) !== body || raw.length > maxBytes) return null;
+    const json = modern
+      ? new TextDecoder("utf-8", { fatal: true }).decode(
           Uint8Array.from(raw, (c) => c.charCodeAt(0)),
-        ),
-      );
-      const cake = { name, message, age };
-      return valid(cake) ? cake : null;
-    }
-    const { m, a, s } = JSON.parse(raw);
-    return typeof m === "string" &&
-      m.length <= 200 &&
-      Number.isInteger(a) &&
-      a >= 1 &&
-      a <= 150 &&
-      ["vanilla", "chocolate", "rainbow", "strawberry"].includes(s)
-      ? { name: "", message: m, age: a }
-      : null;
+        )
+      : raw;
+    return parse(JSON.parse(json), modern);
   } catch {
     return null;
   }
 }
-
 export function cakeFromPath(path: string) {
-  if (path.length > 2010) return null;
+  if (path.length > maxPayload + 7) return null;
   if (path.startsWith("/#v1.")) return decodeCakeData(path.slice(2));
   const old = path.match(/^\/cake\/([-_a-zA-Z0-9]+)\/?$/);
   return old ? decodeCakeData(old[1]) : null;

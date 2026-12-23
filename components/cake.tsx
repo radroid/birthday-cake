@@ -1,9 +1,20 @@
+import type { Style } from "../lib/cake-encoding";
+const sponge = {
+  chocolate: ["#51202a", "#a75b40", "#863523", "#4b1421"],
+  vanilla: ["#d98b40", "#ffe8a3", "#ffc860", "#d98b40"],
+  strawberry: ["#b53659", "#ffb9b6", "#ff7186", "#c13654"],
+  rainbow: ["#ec4360", "#ffcc53", "#47c8ac", "#8b63de"],
+};
 export function Cake({
   count,
+  flavour = "chocolate",
+  digits,
   done = false,
   delays,
 }: {
   count: number;
+  flavour?: Style;
+  digits?: string;
   done?: boolean;
   delays?: number[];
 }) {
@@ -16,10 +27,9 @@ export function Cake({
     >
       <defs>
         <linearGradient id="sponge">
-          <stop stopColor="#b64a29" />
-          <stop offset=".28" stopColor="#ffbc69" />
-          <stop offset=".68" stopColor="#ff9846" />
-          <stop offset="1" stopColor="#bc4429" />
+          {sponge[flavour].map((color, i) => (
+            <stop key={i} offset={i / 3} stopColor={color} />
+          ))}
         </linearGradient>
         <linearGradient id="cream">
           <stop stopColor="#ff97a6" />
@@ -81,25 +91,45 @@ export function Cake({
         const back = count > 6 && i % 2 === 0;
         const x =
           180 +
-          (i - (count - 1) / 2) * Math.min(37, 190 / Math.max(count - 1, 1));
+          (i - (count - 1) / 2) *
+            Math.min(digits ? 46 : 37, 190 / Math.max(count - 1, 1));
         return (
           <g
             key={i}
             transform={`translate(${x} ${back ? -5 : count > 6 ? 9 : 0})`}
           >
-            <rect
-              x="-6"
-              y="53"
-              width="12"
-              height="51"
-              rx="3"
-              fill={colors[i % 3]}
-            />
-            <path
-              stroke="white"
-              strokeWidth="4"
-              d="M-6 65l12-7m-12 19l12-7m-12 19l12-7m-12 19l12-7"
-            />
+            {digits ? (
+              <text
+                x="0"
+                y="101"
+                textAnchor="middle"
+                fontFamily="system-ui"
+                fontSize="64"
+                fontWeight="900"
+                fill={colors[i % 3]}
+                stroke="#fff9e5"
+                strokeWidth="5"
+                paintOrder="stroke"
+              >
+                {digits[i]}
+              </text>
+            ) : (
+              <>
+                <rect
+                  x="-6"
+                  y="53"
+                  width="12"
+                  height="51"
+                  rx="3"
+                  fill={colors[i % 3]}
+                />
+                <path
+                  stroke="white"
+                  strokeWidth="4"
+                  d="M-6 65l12-7m-12 19l12-7m-12 19l12-7m-12 19l12-7"
+                />
+              </>
+            )}
             <path stroke="#542535" strokeWidth="2" d="M0 54v-9" />
             {!done && (
               <g

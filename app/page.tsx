@@ -9,7 +9,9 @@ import {
   nameLimit,
   noteLimit,
   candleLimit,
-  lengthOf,
+  styles,
+  isStyle,
+  type Style,
 } from "../lib/cake-encoding";
 
 function subscribe(change: () => void) {
@@ -58,13 +60,20 @@ function Recipient({ path }: { path: string }) {
   if (!cake)
     return (
       <>
-        <h1>This cake link is incomplete</h1>
+        <h1>This cake link is damaged</h1>
         <p>Ask the sender to copy the whole link and send it again.</p>
         <button onClick={() => location.assign("/")}>
           Make a cake instead
         </button>
       </>
     );
+  const note = cake.message.trim()
+    ? cake.message
+    : cake.name
+      ? `Happy birthday, ${cake.name}!`
+      : "Happy birthday!";
+  const digitLabel = cake.age > candleLimit ? String(cake.age) : undefined;
+  const flames = digitLabel?.length ?? cake.age;
   return (
     <>
       <h1>
@@ -84,13 +93,17 @@ function Recipient({ path }: { path: string }) {
       </h1>
       {!done && (
         <p>
-          {cake.age > candleLimit
-            ? `A wish for year ${cake.age}. Blow to reveal your note.`
-            : `Make a wish. Put out ${cake.age} ${cake.age === 1 ? "candle" : "candles"} to reveal your note.`}
+          {!cake.message.trim()
+            ? "Make a wish and blow out the candles!"
+            : cake.age > candleLimit
+              ? `A wish for year ${cake.age}. Blow to reveal your note.`
+              : `Make a wish. Put out ${cake.age} ${cake.age === 1 ? "candle" : "candles"} to reveal your note.`}
         </p>
       )}
       <Cake
-        count={Math.min(cake.age, candleLimit)}
+        count={flames}
+        flavour={cake.style}
+        digits={digitLabel}
         done={done}
         delays={Array.isArray(stage) ? stage : undefined}
       />
@@ -108,7 +121,7 @@ function Recipient({ path }: { path: string }) {
             ))}
           </div>
           <blockquote
-            className={lengthOf(cake.message) > 100 ? "long" : undefined}
+            className={note.length > 100 ? "long" : undefined}
             dir="auto"
             tabIndex={-1}
             ref={(node) => {
@@ -118,14 +131,14 @@ function Recipient({ path }: { path: string }) {
             <span aria-hidden="true" className="heart">
               ♥
             </span>
-            {cake.message}
+            {note}
           </blockquote>
           <button onClick={() => location.assign("/")}>
             Make a cake for someone
           </button>
         </>
       ) : stage === "lit" ? (
-        <Microphone finish={() => finish(Math.min(cake.age, candleLimit))} />
+        <Microphone finish={() => finish(flames)} />
       ) : (
         <p role="status">Your wish is on its way…</p>
       )}
@@ -135,11 +148,12 @@ function Recipient({ path }: { path: string }) {
 function Creator() {
   const [name, setName] = useState(""),
     [message, setMessage] = useState(""),
+    [style, setStyle] = useState<Style>("chocolate"),
     [age, setAge] = useState(5);
   const [url, setUrl] = useState(""),
     [status, setStatus] = useState("");
   const manual = useRef<HTMLInputElement>(null);
-  const over = lengthOf(name) > nameLimit || lengthOf(message) > noteLimit;
+  const over = name.length > nameLimit || message.length > noteLimit;
   async function share(copy: boolean) {
     try {
       if (copy) {
@@ -158,12 +172,11 @@ function Creator() {
   return (
     <>
       <h1>{url ? "Ready to send!" : "Make a birthday cake"}</h1>
-      <Cake count={age} />
+      <Cake count={age} flavour={style} />
       {url ? (
         <>
           <p>
-            Send this link to <bdi>{name}</bdi>. Anyone with it can read the
-            note.
+            Anyone with this link can open the cake and read what you wrote.
           </p>
           {typeof navigator.share === "function" && (
             <button onClick={() => share(false)}>Share cake</button>
@@ -194,6 +207,7 @@ function Creator() {
                     name: name.trim(),
                     message: message.trim(),
                     age,
+                    style,
                   }),
               );
               setStatus("");
@@ -202,35 +216,49 @@ function Creator() {
             }
           }}
         >
+          <small>Add a name, a note or both. Some emoji count twice.</small>
           <label>
             Birthday name{" "}
             <span>
-              {lengthOf(name)} / {nameLimit}
+              {name.length} / {nameLimit}
             </span>
             <input
               dir="auto"
-              required
               autoComplete="off"
               spellCheck={false}
               placeholder="Who’s it for?"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              aria-invalid={lengthOf(name) > nameLimit}
+              aria-invalid={name.length > nameLimit}
             />
           </label>
           <label>
             Birthday note{" "}
             <span>
-              {lengthOf(message)} / {noteLimit}
+              {message.length} / {noteLimit}
             </span>
             <textarea
               dir="auto"
-              required
               placeholder="Revealed when the candles go out…"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              aria-invalid={lengthOf(message) > noteLimit}
+              aria-invalid={message.length > noteLimit}
             />
+          </label>
+          <label className="flavour">
+            Flavour
+            <select
+              value={style}
+              onChange={(e) => {
+                if (isStyle(e.target.value)) setStyle(e.target.value);
+              }}
+            >
+              {styles.map((value) => (
+                <option key={value} value={value}>
+                  {value[0].toUpperCase() + value.slice(1)}
+                </option>
+              ))}
+            </select>
           </label>
           <div className="step">
             Candles

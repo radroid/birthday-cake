@@ -265,3 +265,20 @@ blockquote:focus-visible {
     }
   }
 }
+.flavour {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+select {
+  font: inherit;
+  color: inherit;
+  background: #fffdfa;
+  border: 1px solid #ca9d89;
+  min-height: 46px;
+  border-radius: 13px;
+  padding: 0 10px;
+  min-width: 140px;
+  max-width: 100%;
+}
