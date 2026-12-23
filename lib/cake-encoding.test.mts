@@ -130,6 +130,11 @@ test("Flavours once sent in a link stay on the menu", () => {
     "raspberry",
     "tuxedo",
     "mango",
+    "shortcake",
+    "truffle",
+    "caramel-crunch",
+    "carrot",
+    "nutty-chocolate",
   ])
     assert.equal(
       cakeFromPath(fragment(JSON.stringify({ n: "Ana", a: 5, s: style })))
