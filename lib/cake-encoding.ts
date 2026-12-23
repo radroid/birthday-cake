@@ -19,9 +19,19 @@ const maxBytes = 1400;
 /** The most characters 1400 bytes can take. A cake starts with a `{`. */
 const longest = { base64: Math.ceil((maxBytes * 4) / 3), base62: 1881 };
 
-/** Drops what no link may hold: control characters and halves of emoji. */
+/**
+ * Drops what no link may hold: control characters, except tabs and new lines,
+ * and halves of emoji. It goes letter by letter because `\p{Cs}` in Safari 16
+ * and 17 also matches half of every whole emoji.
+ */
 export function clean(text: string) {
-  return text.replace(/(?![\t\r\n])[\p{Cc}\p{Cs}]/gu, "");
+  return Array.from(text)
+    .filter((letter) => {
+      const code = letter.codePointAt(0)!;
+      if (code < 0x20) return "\t\r\n".includes(letter);
+      return (code < 0x7f || code > 0x9f) && (code < 0xd800 || code > 0xdfff);
+    })
+    .join("");
 }
 function safeText(value: unknown, limit: number): value is string {
   return (

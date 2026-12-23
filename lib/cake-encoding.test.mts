@@ -154,7 +154,14 @@ test("A payload is at most 1400 UTF-8 bytes", () => {
   }
   assert.equal(cakeFromPath(v1(json).slice(0, -1) + "B"), null);
   // The same number with a digit in front would be a second spelling.
-  assert.equal(cakeFromPath(v2(json).replace("v2.", "v2.0")), null);
+  const short = v2('{"m":"x","a":1}');
+  assert.equal(cakeFromPath(short)?.message, "x");
+  assert.equal(cakeFromPath(short.replace("v2.", "v2.0")), null);
+  // Somebody's huge link is refused before any slow work.
+  const started = performance.now();
+  for (const version of ["v1", "v2"])
+    assert.equal(cakeFromPath(`/#${version}.` + "z".repeat(300_000)), null);
+  assert.ok(performance.now() - started < 500);
   for (const payload of ["", "0", ".", "z".repeat(1881), "1".repeat(1882)])
     assert.equal(cakeFromPath("/#v2." + payload), null);
 });
@@ -203,6 +210,29 @@ test("Only a version this page does not know asks for a reload", () => {
   }
   for (const path of ["/#v1.abc", "/#v2.abc", "/#v3", "/#hello", "/cake/v3.a"])
     assert.ok(!isNewerLink(path));
+});
+test("The maker leaves out blanks, and never offers another cake", () => {
+  assert.equal(
+    generateCakeUrl({ name: " \t", message: "hi", age: 1 }),
+    v2('{"m":"hi","a":1}'),
+  );
+  assert.throws(() =>
+    generateCakeUrl({
+      name: "Ana",
+      message: "",
+      age: 1,
+      style: "mint" as "vanilla",
+    }),
+  );
+});
+test("Every character is either kept whole or dropped whole", () => {
+  for (let code = 0; code <= 0x10ffff; code += code < 0x3000 ? 1 : 97) {
+    const letter = String.fromCodePoint(code);
+    const control = code < 0x20 || (code >= 0x7f && code <= 0x9f);
+    const half = code >= 0xd800 && code <= 0xdfff;
+    const bad = half || (control && !"\t\r\n".includes(letter));
+    assert.equal(clean(`a${letter}b`), bad ? "ab" : `a${letter}b`);
+  }
 });
 test("The maker drops only what the reader would refuse", () => {
   assert.equal(
