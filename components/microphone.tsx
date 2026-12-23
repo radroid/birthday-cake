@@ -1,14 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { breath } from "../lib/breath";
-export function Microphone({ finish }: { finish: () => void }) {
+type Sound = ReturnType<ReturnType<typeof breath>>;
+export function Microphone({
+  idle,
+  message,
+  say,
+  hear,
+  putOut,
+}: {
+  idle: string;
+  /** The latest news about the candles or the mic, instead of `idle`. */
+  message: string;
+  say: (message: string) => void;
+  /** Called for every sound level. Returns true when the mic can stop. */
+  hear: (sound: Sound) => boolean;
+  putOut: () => void;
+}) {
   const [busy, setBusy] = useState(false);
-  const [hint, setHint] = useState("");
   const stop = useRef(() => {});
   useEffect(() => {
     function reset() {
       stop.current();
       setBusy(false);
-      setHint("");
+      say("");
     }
     window.addEventListener("pagehide", reset);
     document.addEventListener("visibilitychange", reset);
@@ -17,7 +31,7 @@ export function Microphone({ finish }: { finish: () => void }) {
       window.removeEventListener("pagehide", reset);
       document.removeEventListener("visibilitychange", reset);
     };
-  }, []);
+  }, [say]);
   async function listen() {
     let closed = false,
       frame = 0,
@@ -33,15 +47,16 @@ export function Microphone({ finish }: { finish: () => void }) {
       cancelAnimationFrame(frame);
       release(stream);
       if (context) void context.close().catch(() => {});
+      hear({ strength: 0, sustained: false });
     });
     function fail() {
       if (closed) return;
       end();
       setBusy(false);
-      setHint("Try the mic again or tap to blow out the candles.");
+      say("The mic is off. Swipe instead, or let us put them out.");
     }
     setBusy(true);
-    setHint("Waiting for microphone permission…");
+    say("Waiting for microphone permission…");
     timer = window.setTimeout(fail, 25000);
     try {
       const ctx = (context = new AudioContext());
@@ -63,24 +78,25 @@ export function Microphone({ finish }: { finish: () => void }) {
       const samples = new Float32Array(meter.fftSize);
       const detect = breath(),
         start = performance.now();
-      setHint("Listening to the room…");
+      say("Listening to the room…");
       let prompted = false;
       function sample() {
         meter.getFloatTimeDomainData(samples);
         const elapsed = performance.now() - start;
         if (!prompted && elapsed >= 600) {
           prompted = true;
-          setHint("Blow gently into your microphone!");
+          say("Blow gently into your mic!");
         }
-        if (
-          detect(
-            elapsed,
-            Math.sqrt(samples.reduce((v, x) => v + x * x, 0) / samples.length),
-          )
-        ) {
-          end();
-          finish();
-        } else frame = requestAnimationFrame(sample);
+        const sound = detect(
+          elapsed,
+          Math.sqrt(samples.reduce((v, x) => v + x * x, 0) / samples.length),
+        );
+        if (sound.sustained) {
+          clearTimeout(timer);
+          timer = window.setTimeout(fail, 25000);
+        }
+        if (hear(sound)) end();
+        else frame = requestAnimationFrame(sample);
       }
       sample();
     } catch {
@@ -90,28 +106,28 @@ export function Microphone({ finish }: { finish: () => void }) {
 
   return (
     <>
-      <p role="status">{hint || "Use your mic to blow out the candles."}</p>
+      <p role="status">{message || idle}</p>
       <button
         onClick={
           busy
             ? () => {
                 stop.current();
                 setBusy(false);
-                setHint("");
+                say("");
               }
             : listen
         }
       >
-        {busy ? "Turn off microphone" : "Use microphone to blow"}
+        {busy ? "Turn off microphone" : "Blow with your mic"}
       </button>
       <button
         className="plain"
         onClick={() => {
           stop.current();
-          finish();
+          putOut();
         }}
       >
-        Tap to blow out the candles
+        Put them out for me
       </button>
       <small>Sound is never recorded or sent.</small>
     </>
