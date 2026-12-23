@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   candleLimit,
   generateCakeUrl,
@@ -17,10 +17,15 @@ export function Creator() {
   const [url, setUrl] = useState(""),
     [status, setStatus] = useState("");
   const manual = useRef<HTMLInputElement>(null);
-  const { host, mode } = useStage(
+  const { host, stage, mode } = useStage(
     { flavour: style, count: age, name: name.slice(0, nameLimit) },
     false,
   );
+  useEffect(() => {
+    // On a phone the page's rounded top covers the foot of the scene.
+    if (mode === "live" && !matchMedia("(min-width: 860px)").matches)
+      stage.current?.frame(0, 26);
+  }, [mode, stage]);
   const over = name.length > nameLimit || message.length > noteLimit;
   async function share(copy: boolean) {
     try {

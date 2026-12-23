@@ -29,7 +29,7 @@ const cheesecakes = {
     drawn: ["#a4581c", "#f6ddb2", "#eec68a", "#a4581c"],
   },
   raspberry: {
-    name: "White chocolate raspberry",
+    name: "Raspberry swirl",
     drawn: ["#2f1a17", "#fff1df", "#f3a7b4", "#2f1a17"],
   },
   tuxedo: {

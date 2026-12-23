@@ -148,8 +148,7 @@ export function uneven(x: number, y: number, z = 0) {
     const a = c & 1,
       b = (c >> 1) & 1,
       d = c >> 2;
-    const weight =
-      (a ? fx : 1 - fx) * (b ? fy : 1 - fy) * (d ? fz : 1 - fz);
+    const weight = (a ? fx : 1 - fx) * (b ? fy : 1 - fy) * (d ? fz : 1 - fz);
     if (weight) sum += weight * hash(ix + a, iy + b, iz + d);
   }
   return sum;

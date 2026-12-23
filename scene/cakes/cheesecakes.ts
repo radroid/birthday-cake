@@ -6,6 +6,7 @@ import {
   cookie,
   crumbs,
   cube,
+  diced,
   dot,
   pearl,
   raspberry,
@@ -20,9 +21,20 @@ import { cakeRadius } from "../size";
 import { dripping } from "./drip";
 
 const colour = (hex: string) => new Color(hex);
-const ivory = { on: "plaque", chocolate: "#f8e8cc", colour: "#7a2230" } as const,
+const ivory = {
+    on: "plaque",
+    chocolate: "#f8e8cc",
+    colour: "#7a2230",
+  } as const,
   dark = { on: "plaque", chocolate: "#3a180f", colour: "#fff0d8" } as const;
-const candy = ["#f2355b", "#ff9a1f", "#ffd23c", "#21b36b", "#1f8fe0", "#8c4fd6"];
+const candy = [
+  "#f2355b",
+  "#ff9a1f",
+  "#ffd23c",
+  "#21b36b",
+  "#1f8fe0",
+  "#8c4fd6",
+];
 
 interface Baked {
   base: string;
@@ -50,7 +62,8 @@ function crust(kit: Kit, top: number, look: Baked) {
       const ragged =
         top + 0.022 * uneven(angle * 9, 1) + 0.014 * uneven(angle * 33, 4);
       const grit =
-        0.01 * uneven(angle * 26, y * 14) + 0.006 * uneven(angle * 70, y * 40, 5);
+        0.01 * uneven(angle * 26, y * 14) +
+        0.006 * uneven(angle * 70, y * 40, 5);
       return [r + grit, y * ragged];
     },
     kit.matte({ map, bumpMap: map, bumpScale: 3, roughness: 0.95 }),
@@ -153,35 +166,35 @@ const strawberries: Recipe = {
       columns: 90,
     });
     kit.inside(outline(edge, top), (knife) => {
-      knife.layer(0, top, "cheese", "#fdeccb");
+      knife.layer(0, top, "cheese", "#fff3dc");
       knife.layer(top - 0.09, top, "cream", "#fffaf0");
       knife.layer(0, 0.085, "crust", graham.base, 0.016);
       knife.wall(0.075, 0, edge, "crust", graham.base);
     });
-    pipe(kit, { colour: "#fffdf8", y: top - 0.02, size: 0.86, beside: -0.155 });
+    pipe(kit, { colour: "#fffdf8", y: top - 0.02, size: 0.74, beside: -0.165 });
     const inner = 5;
     const place = (i: number, at: Object3D) => {
-      if (i < 10) perSlice(kit, i, at, 1.18, top - 0.01, 0.155);
-      else kit.set(at, kit.round(i - 9.5, inner), 0.34, top - 0.01);
+      if (i < 10) perSlice(kit, i, at, 1.2, top - 0.01, 0.15);
+      else kit.set(at, kit.round(i - 9.5, inner), 0.36, top - 0.01);
       const { x, z } = at.position;
       at.rotation.y += i * 2.1;
-      at.scale.setScalar(0.96 + 0.1 * Math.sin(i * 5));
-      return kit.free(x, z, 0.13);
+      at.scale.setScalar(0.94 + 0.08 * Math.sin(i * 5));
+      return kit.free(x, z, 0.14);
     };
     kit.many(
       strawberry(),
-      kit.glossy({ map: kit.texture(strawberrySkin()), roughness: 0.28 }),
+      kit.glossy({ map: kit.texture(strawberrySkin()), roughness: 0.2 }),
       10 + inner,
       (i, at) => place(i, at) && undefined,
     );
     // Glaze that ran off the berries.
     kit.many(
       pearl(),
-      kit.glossy({ color: "#a80617", roughness: 0.15 }),
+      kit.glossy({ color: "#8d0412", roughness: 0.15 }),
       10 + inner,
       (i, at) => {
         if (!place(i, at)) return false;
-        at.scale.set(8.2, 0.7, 8.2);
+        at.scale.set(8.8, 0.8, 8.8);
       },
       false,
     );
@@ -194,20 +207,22 @@ const classic: Recipe = {
     const top = this.height,
       edge = 0.6;
     crust(kit, edge, graham);
-    const gold = [colour("#f3c777"), colour("#eebb62"), colour("#c27a2c")];
+    const gold = [colour("#e0b45e"), colour("#d6a24a"), colour("#99591a")];
     // It rises at the rim and sinks in the middle as it cools.
     const base = filling(edge - 0.1, top, 1.45, 0.1);
+    const sink = (r: number, y: number): [number, number] => [
+      r,
+      y > top - 0.08 ? y - 0.05 * (1 - (r / 1.45) ** 3) : y,
+    ];
     kit.skin(
-      (angle, v) => {
-        const [r, y] = base(angle, v);
-        return [r, y > top - 0.08 ? y - 0.05 * (1 - (r / 1.45) ** 3) : y];
-      },
+      (angle, v) => sink(...base(angle, v)),
       kit.matte({ vertexColors: true, roughness: 0.36 }),
       {
         columns: 120,
         rows: 34,
         paint(color, { r, x, y, z }) {
-          const spots = uneven(x * 2.4, z * 2.4) * 0.12 + uneven(x * 9, z * 9) * 0.05;
+          const spots =
+            uneven(x * 2.4, z * 2.4) * 0.12 + uneven(x * 9, z * 9) * 0.05;
           const rim = Math.max(0, r - 0.75) / 0.7;
           blend(
             color,
@@ -221,13 +236,17 @@ const classic: Recipe = {
         },
       },
     );
-    kit.inside(outline(edge, top), (knife) => {
-      knife.layer(0, top, "cheese", "#fbe2ab");
-      knife.layer(top - 0.035, top, "cream", "#dba04c", 0.006);
-      knife.layer(0, 0.085, "crust", graham.base, 0.016);
-      knife.wall(0.075, 0, edge, "crust", graham.base);
-    });
-    pipe(kit, { colour: "#fffdf8", y: top - 0.03, size: 1.02 });
+    const rim = outline(edge, top);
+    kit.inside(
+      (angle, v) => sink(...rim(angle, v)),
+      (knife) => {
+        knife.layer(0, top, "cheese", "#fff0cd");
+        knife.layer(top - 0.035, top, "cream", "#dba04c", 0.006);
+        knife.layer(0, 0.085, "crust", graham.base, 0.016);
+        knife.wall(0.075, 0, edge, "crust", graham.base);
+      },
+    );
+    pipe(kit, { colour: "#fffdf8", y: top - 0.03, r: 1.17, size: 1.12 });
     const { random } = kit;
     kit.many(
       cube(0.016),
@@ -262,8 +281,8 @@ const redVelvet: Recipe = {
     });
     kit.inside(coat, (knife) => {
       knife.layer(0, top, "cream", icing);
-      knife.layer(0.015, 0.24, "sponge", "#8c0f1d", 0.014);
-      knife.layer(0.5, 0.75, "sponge", "#8c0f1d", 0.014);
+      knife.layer(0.015, 0.24, "sponge", "#83101b", 0.014);
+      knife.layer(0.5, 0.75, "sponge", "#83101b", 0.014);
       knife.wall(0.075, 0, top, "cream", icing);
     });
     // Curls of white chocolate pressed into the side.
@@ -285,12 +304,24 @@ const redVelvet: Recipe = {
         at.scale.setScalar(0.55 + random() * 0.65);
       },
     );
-    pipe(kit, { colour: icing, y: top - 0.03, r: 1.14, size: 1.06 });
+    pipe(kit, { colour: icing, y: top - 0.03, r: 1.15, size: 1.12 });
     kit.many(
-      cube(0.024),
+      cube(0.019),
       kit.matte({ color: "#8c0f1d", roughness: 1 }),
-      260,
+      900,
       (i, at) => {
+        if (i >= 260) {
+          // Cake crumbs pressed round the foot, thinning out upwards.
+          kit.set(
+            at,
+            random() * Math.PI * 2,
+            1.515,
+            0.01 + random() ** 2.6 * 0.4,
+          );
+          at.rotation.set(random() * 3, random() * 3, 0);
+          at.scale.setScalar(0.5 + random() * 1.1);
+          return;
+        }
         const on = i < 120;
         const angle = on
           ? kit.round(i % 10, 10) + (random() - 0.5) * 0.2
@@ -324,34 +355,53 @@ const cookies: Recipe = {
       kit.matte({ color: fudge, roughness: 0.34 }),
       { columns: 150, rows: 90 },
     );
+    /** Broken cookies: ragged dark pieces, some still holding their cream. */
     const chunk = (
       pen: CanvasRenderingContext2D,
       next: () => number,
       i: number,
     ) => {
-      pen.rotate((next() - 0.5) * 0.8);
-      const wide = 0.07 + next() * 0.09;
-      pen.fillStyle = "#1a0d0b";
-      pen.beginPath();
-      pen.ellipse(0, 0, wide, wide * 0.42, 0, 0, 7);
-      pen.fill();
-      if (i % 3 < 2) {
-        pen.fillStyle = "#f4ece2";
-        pen.fillRect(-wide * 0.75, -0.009, wide * 1.5, 0.018);
-      }
-      pen.fillStyle = "#1a0d0b";
-      for (let n = 0; n < 7; n++)
+      pen.rotate((next() - 0.5) * 0.9);
+      const wide = 0.05 + next() * 0.1,
+        thick = 0.02 + next() * 0.014;
+      const wafer = (y: number, long: number) => {
+        pen.fillStyle = "#1b0e0b";
+        pen.beginPath();
+        const edge = 26;
+        for (let n = 0; n <= edge; n++) {
+          const turn = (n / edge) * Math.PI * 2;
+          // Flat top and bottom, rough all round.
+          const x = Math.sign(Math.cos(turn)) * Math.abs(Math.cos(turn)) ** 0.5;
+          const up =
+            Math.sign(Math.sin(turn)) * Math.abs(Math.sin(turn)) ** 0.6;
+          pen.lineTo(
+            x * long * (0.9 + next() * 0.16),
+            y + up * thick * (0.75 + next() * 0.5),
+          );
+        }
+        pen.fill();
+      };
+      if (i % 3) {
+        pen.fillStyle = "#fbf4ea";
+        pen.fillRect(-wide * 0.85, -thick, wide * 1.6, thick * 1.7);
+        wafer(-thick * 1.7, wide);
+        wafer(thick * 1.7, wide * (0.6 + next() * 0.4));
+      } else wafer(0, wide * 0.7);
+      pen.fillStyle = "#1b0e0b";
+      for (let n = 0; n < 16; n++) {
+        const size = 0.003 + next() ** 2 * 0.011;
         pen.fillRect(
-          (next() - 0.5) * wide * 3.4,
-          (next() - 0.5) * wide * 1.6,
-          0.008 + next() * 0.012,
-          0.008,
+          (next() - 0.5) * 0.42,
+          (next() - 0.5) * 0.2,
+          size,
+          size * 0.8,
         );
+      }
     };
     kit.inside(coat, (knife) => {
       knife.layer(0, top, "cream", fudge);
       knife.layer(0.015, 0.21, "sponge", "#30150e", 0.012);
-      knife.layer(0.25, 0.66, "cheese", "#f8e1ae", 0.014);
+      knife.layer(0.25, 0.66, "cheese", "#fdeabd", 0.014);
       knife.bits(7, 0.33, 0.58, chunk, 0.2);
       knife.layer(0.66, 1.08, "cream", "#cdbcb6", 0.014);
       knife.bits(9, 0.73, 1.01, chunk, 0.2);
@@ -362,7 +412,7 @@ const cookies: Recipe = {
       colour: "#4a2417",
       y: top - 0.03,
       r: 1.16,
-      size: 1.05,
+      size: 1.08,
       roughness: 0.36,
     });
     kit.many(
@@ -456,7 +506,7 @@ const confetti: Recipe = {
       },
       false,
     );
-    pipe(kit, { colour: "#fffdf6", y: top - 0.04, r: 1.2, size: 1.04 });
+    pipe(kit, { colour: "#fffdf6", y: top - 0.04, r: 1.18, size: 1.1 });
     kit.many(
       dot(),
       kit.matte({ roughness: 0.4 }),
@@ -517,7 +567,8 @@ const lemon: Recipe = {
       paint(color, { x, z, y }) {
         const crest = rope(x, z) ** 5;
         const flame =
-          crest * (0.75 + 0.5 * uneven(x * 5, z * 5)) + 0.25 * uneven(x * 24, z * 24);
+          crest * (0.75 + 0.5 * uneven(x * 5, z * 5)) +
+          0.25 * uneven(x * 24, z * 24);
         blend(
           color,
           [
@@ -536,8 +587,8 @@ const lemon: Recipe = {
     kit.inside(cut, (knife) => {
       knife.layer(0, top, "cream", "#fffaf0");
       knife.layer(0, 0.8, "cream", "#ffcf3a");
-      knife.layer(0, 0.7, "cheese", "#fff0b4");
-      knife.ripple(0.15, 0.62, "#ffd84f", 9);
+      knife.layer(0, 0.7, "cheese", "#fff4c4");
+      knife.ripple(0.15, 0.62, "#ffd23a", 11);
       knife.layer(0, 0.085, "crust", graham.base, 0.016);
       knife.wall(0.075, 0, edge, "crust", graham.base);
     });
@@ -590,9 +641,11 @@ const caramel: Recipe = {
       { columns: 80 },
     );
     const sauce = kit.glossy({
-      color: "#a24d0c",
-      roughness: 0.22,
-      clearcoatRoughness: 0.04,
+      // Strong orange washes out to pink in daylight, so sauces start darker.
+      color: "#8a4a08",
+      roughness: 0.4,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 0.3,
     });
     kit.skin(
       dripping({
@@ -617,17 +670,17 @@ const caramel: Recipe = {
       { columns: 100, rows: 40, cast: false },
     );
     kit.inside(outline(edge, top), (knife) => {
-      knife.layer(0, top, "cheese", "#f7d9a6");
-      knife.ripple(0.2, 0.66, "#c06a1a", 7);
+      knife.layer(0, top, "cheese", "#fdebc8");
+      knife.ripple(0.2, 0.66, "#b8640f", 12);
       knife.layer(top - 0.07, top, "cream", "#a24d0c", 0.008);
       knife.layer(0.085, 0.13, "cream", "#8f430d", 0.012);
       knife.layer(0, 0.09, "crust", graham.base, 0.016);
       knife.wall(0.075, 0, edge, "crust", graham.base);
     });
-    pipe(kit, { colour: "#fff8ea", y: top, r: 1.17, size: 1.02 });
+    pipe(kit, { colour: "#fff8ea", y: top, r: 1.16, size: 1.1 });
     kit.many(
       pearl(),
-      kit.glossy({ color: "#c96a18", roughness: 0.25 }),
+      kit.glossy({ color: "#94520c", roughness: 0.3, envMapIntensity: 0.4 }),
       70,
       (i, at) => {
         const angle = kit.round(i % 10, 10) + (random() - 0.5) * 0.2;
@@ -683,8 +736,8 @@ const whiteRaspberry: Recipe = {
     );
     kit.inside(outline(edge, top), (knife) => {
       knife.layer(0, top, "cream", "#fffaf1");
-      knife.layer(0, 0.78, "cheese", "#fdeccb", 0.014);
-      knife.ripple(0.16, 0.7, "#b3123c", 19);
+      knife.layer(0, 0.78, "cheese", "#fff3df", 0.014);
+      knife.ripple(0.16, 0.7, "#a30d35", 24);
       knife.layer(0, 0.085, "crust", cocoa.base, 0.016);
       knife.wall(0.075, 0, edge, "crust", cocoa.base);
     });
@@ -701,10 +754,10 @@ const whiteRaspberry: Recipe = {
         return kit.free(at.position.x, at.position.z, 0) && undefined;
       },
     );
-    pipe(kit, { colour: "#fffdf8", y: top - 0.02, size: 0.86, beside: -0.155 });
+    pipe(kit, { colour: "#fffdf8", y: top - 0.02, size: 0.74, beside: -0.165 });
     kit.many(
       raspberry(),
-      kit.glossy({ color: "#b80f38", roughness: 0.45, clearcoat: 0.5 }),
+      kit.glossy({ color: "#970a2b", roughness: 0.5, clearcoat: 0.4 }),
       30 + 5,
       (i, at) => {
         if (i < 30) {
@@ -756,7 +809,7 @@ const tuxedo: Recipe = {
           for (let i = 0; i <= 720; i++) {
             const angle = (i / 720) * Math.PI * 2;
             const pull =
-              Math.abs(((angle * 10) / (Math.PI * 2) + 0.25) % 1 - 0.5) * 2;
+              Math.abs((((angle * 10) / (Math.PI * 2) + 0.25) % 1) - 0.5) * 2;
             const flip = Math.floor((angle * 20) / (Math.PI * 2) + 0.5) % 2;
             const r = ring * 66 + (flip ? 1 : -1) * (1 - pull) ** 1.6 * 34;
             const x = 512 + Math.sin(angle) * r,
@@ -779,23 +832,28 @@ const tuxedo: Recipe = {
       knife.layer(0, top, "cream", ganache);
       knife.layer(0.012, 0.34, "sponge", "#33160e", 0.012);
       knife.layer(0.34, 0.64, "cream", "#8d5335", 0.012);
-      knife.layer(0.64, 1.07, "cheese", "#f5dfc4", 0.014);
+      knife.layer(0.64, 1.07, "cheese", "#fbeedb", 0.014);
       knife.bits(90, 0.67, 1.04, (pen, next) => {
         pen.rotate(next() * 3);
         pen.fillStyle = "#3a1c12";
-        pen.fillRect(-0.02, -0.007, 0.015 + next() * 0.035, 0.01 + next() * 0.014);
+        pen.fillRect(
+          -0.02,
+          -0.007,
+          0.015 + next() * 0.035,
+          0.01 + next() * 0.014,
+        );
       });
       knife.layer(1.07, top, "cream", ganache, 0.006);
       knife.wall(0.045, 0, top, "cream", ganache);
     });
-    pipe(kit, { colour: "#fffaf0", y: top - 0.01, r: 1.2, size: 1.04 });
+    pipe(kit, { colour: "#fffaf0", y: top - 0.01, r: 1.18, size: 1.12 });
     // A square of chocolate leaning on every rosette.
     kit.many(
       cube(0.24),
       kit.glossy({ color: "#3a1a10", roughness: 0.3 }),
       10,
       (i, at) => {
-        perSlice(kit, i, at, 1.13, top + 0.31);
+        perSlice(kit, i, at, 1.12, top + 0.39);
         at.scale.set(1, 1, 0.13);
         at.rotation.x = -0.42;
         at.rotation.z = Math.PI / 4 + Math.sin(i * 7) * 0.12;
@@ -849,11 +907,10 @@ const mango: Recipe = {
         return [wall[0] + 0.004 * uneven(angle * 7, 3), wall[1]];
       },
       kit.glossy({
-        color: "#ff9f0a",
-        roughness: 0.18,
+        color: "#b27400",
+        roughness: 0.4,
         clearcoatRoughness: 0.03,
-        emissive: "#ff8a00",
-        emissiveIntensity: 0.12,
+        envMapIntensity: 0.3,
       }),
       { columns: 120, rows: 24 },
     );
@@ -868,17 +925,24 @@ const mango: Recipe = {
       (knife) => {
         knife.layer(0, top, "cream", "#ff9f12");
         knife.layer(0, 0.86, "cream", "#ffcf5e", 0.01);
-        knife.layer(0, 0.58, "cheese", "#fff0c9", 0.016);
-        knife.ripple(0.2, 0.52, "#ffb52e", 8);
+        knife.layer(0, 0.58, "cheese", "#fff5dc", 0.016);
+        knife.ripple(0.2, 0.52, "#ffae1c", 12);
         knife.layer(0, 0.1, "crust", coconut.base, 0.016);
         knife.wall(0.06, 0, edge, "crust", coconut.base);
       },
     );
-    pipe(kit, { colour: "#fffdf8", y: top - 0.01, size: 0.88, beside: -0.15 });
+    pipe(kit, { colour: "#fffdf8", y: top - 0.01, size: 0.76, beside: -0.165 });
     const heap = 40;
     kit.many(
-      cube(0.13),
-      kit.glossy({ color: "#ffab1c", roughness: 0.3, clearcoat: 0.8 }),
+      diced(0.14),
+      kit.glossy({
+        roughness: 0.3,
+        clearcoat: 0.7,
+        // Ripe mango glows a little, as light passes through it.
+        emissive: "#ff9a00",
+        emissiveIntensity: 0.07,
+        envMapIntensity: 0.3,
+      }),
       heap,
       (i, at) => {
         const n = i % 4;
@@ -892,7 +956,7 @@ const mango: Recipe = {
         );
         at.rotation.set(random() * 0.3, random() * 3, random() * 0.3);
         at.scale.setScalar(0.85 + random() * 0.3);
-        return i % 3 ? "#ffb224" : "#ffc244";
+        return i % 3 ? "#b87a00" : "#c48a06";
       },
     );
     // Toasted coconut along the bottom.

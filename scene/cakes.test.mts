@@ -15,7 +15,7 @@ const pen = new Proxy({} as Record<string | symbol, unknown>, {
       ? own[key]
       : key === "measureText"
         ? () => ({ width: 300 })
-        : key === "createLinearGradient"
+        : /^create.*Gradient$/.test(String(key))
           ? () => ({ addColorStop() {} })
           : () => {},
 });

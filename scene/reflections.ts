@@ -18,7 +18,7 @@ export function reflections(renderer: WebGLRenderer) {
     material.color.set(color).multiplyScalar(power);
     return material;
   };
-  parts.push(new Mesh(new SphereGeometry(10, 24, 16), glow("#c79aa8", 0.55)));
+  parts.push(new Mesh(new SphereGeometry(10, 24, 16), glow("#c4bdb8", 0.6)));
   const lamps: [number, number, number, number, string, number][] = [
     [-5, 6, 3, 2.2, "#fff2dc", 9],
     [6, 4, 4, 1.4, "#ffd2b0", 7],

@@ -87,7 +87,7 @@ const smooth = (t: number) => {
 };
 
 /** Where a served slice stands, and which way its tip points. */
-const dish = { x: 1.12, z: 1.42, tip: Math.PI * 0.56 },
+const dish = { x: 1.62, z: 1.26, tip: -Math.PI * 0.5 },
   serving = 1.9;
 
 /** The short way round to an angle. */
@@ -108,11 +108,11 @@ function table() {
   const edge: [number, number][] = [];
   for (let i = 0; i <= 14; i++) {
     const y = 0.06 + (i / 14) * 1.35;
-    edge.push([2.33 + 0.3 * (1 - i / 14) ** 1.4, y]);
+    edge.push([2.63 + 0.3 * (1 - i / 14) ** 1.4, y]);
   }
   for (let i = 1; i <= 6; i++) {
     const bend = (i / 6) * (Math.PI / 2);
-    edge.push([2.19 + 0.14 * Math.cos(bend), 1.41 + 0.14 * Math.sin(bend)]);
+    edge.push([2.49 + 0.14 * Math.cos(bend), 1.41 + 0.14 * Math.sin(bend)]);
   }
   edge.push([0.001, 1.55]);
   const geometry = lathe(edge, 180);
@@ -360,16 +360,16 @@ export async function createStage(
     nightSun = new Color("#b9a4ff"),
     daySun = new Color("#fff5e6"),
     nightFill = new Color("#6d3a78"),
-    dayFill = new Color("#e8f6ff"),
+    dayFill = new Color("#f2f6ff"),
     nightGround = new Color("#3a0f2a"),
-    dayGround = new Color("#ffb9c4");
+    dayGround = new Color("#ffe6cf");
 
   function pose(journey: number, day: number) {
     const gap = Math.max(140, height - top - bottom);
     const lens = 34 + 24 * journey;
     // Fit the cake into the part of the screen the page leaves free.
     const slope = Math.tan((lens * Math.PI) / 360);
-    const seenWide = 4.7 + 3.5 * journey,
+    const seenWide = 4.7 + 3.5 * journey + (options.open ? 1 : 0),
       seenTall = 4.3 + 3.6 * journey;
     const far = Math.max(
       seenWide / (2 * slope * (width / height)),
@@ -403,14 +403,14 @@ export async function createStage(
     fog.far = far + 7 + 80 * day;
     sun.color.lerpColors(nightSun, daySun, day);
     sun.intensity = 0.4 + 2.9 * day;
-    key.intensity = 17 * (1 - day);
+    key.intensity = (options.open ? 34 : 17) * (1 - day);
     key.position.set(-2.2, cakeTop + 1, z + 5);
     sun.position.set(-5, 12, z + 6 - 11 * (1 - day));
     sun.target.position.set(0, 1.5, z - 1);
     fill.color.lerpColors(nightFill, dayFill, day);
     fill.groundColor.lerpColors(nightGround, dayGround, day);
-    fill.intensity = 0.3 + 1.75 * day;
-    scene.environmentIntensity = 0.2 + 0.5 * day;
+    fill.intensity = 0.3 + 1.15 * day;
+    scene.environmentIntensity = 0.2 + 0.4 * day;
     // Lights on: a short bright blink, like a room waking up.
     const blink = day > 0 && day < 1 ? Math.sin(day * Math.PI) * 0.35 : 0;
     renderer.toneMappingExposure = 1 + 0.14 * day + blink;

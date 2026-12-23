@@ -207,6 +207,7 @@ export function bakeCake(look: CakeLook): CakeModel {
     const thread = kit.add(wickShape, wick, false, on);
     thread.position.copy(wicks[i]);
     thread.position.y -= 0.03;
+    on.children.at(-1)!.name = on.children.at(-2)!.name = "candle";
   });
 
   return {
@@ -221,15 +222,22 @@ export function bakeCake(look: CakeLook): CakeModel {
       letters.map?.dispose();
       letters.map = drawing(1024, writing.on === "side" ? 260 : 320, (pen) => {
         const tall = pen.canvas.height;
-        const { size, lines } = fit(pen, text, family, 920, tall * 0.76);
+        const { size, lines } = fit(pen, text, family, 900, tall * 0.72);
         const type = Math.min(size, 190);
         pen.font = `${type}px ${family}`;
         pen.textAlign = "center";
         pen.textBaseline = "middle";
         pen.lineJoin = "round";
+        if (writing.on === "plaque") {
+          // A fine piped border, on browsers that can draw one.
+          pen.strokeStyle = writing.colour;
+          pen.lineWidth = 5;
+          pen.beginPath();
+          pen.roundRect?.(12, 12, 1000, tall - 24, 34);
+          pen.stroke();
+        }
         lines.forEach((line, i) => {
-          const y =
-            tall * 0.515 + (i - (lines.length - 1) / 2) * type * 1.08;
+          const y = tall * 0.515 + (i - (lines.length - 1) / 2) * type * 1.08;
           if (writing.on === "side") {
             pen.strokeStyle = writing.edge;
             pen.lineWidth = 16;
