@@ -77,3 +77,10 @@ export function decodeCakeData(encoded: string): CakeData | null {
     return null;
   }
 }
+
+export function cakeFromPath(path: string) {
+  if (path.length > 2010) return null;
+  if (path.startsWith("/#v1.")) return decodeCakeData(path.slice(2));
+  const old = path.match(/^\/cake\/([-_a-zA-Z0-9]+)\/?$/);
+  return old ? decodeCakeData(old[1]) : null;
+}

@@ -4,7 +4,7 @@ import { Cake } from "../components/cake";
 import { Microphone } from "../components/microphone";
 import {
   generateCakeUrl,
-  decodeCakeData,
+  cakeFromPath,
   nameLimit,
   noteLimit,
   candleLimit,
@@ -19,11 +19,17 @@ function route() {
   return location.pathname + location.hash;
 }
 export default function Home() {
-  const path = useSyncExternalStore(subscribe, route, () => "/");
+  const path = useSyncExternalStore(subscribe, route, () => "");
   return (
     <main>
       <div className="mark">✦ &nbsp; WISH CAKE &nbsp; ✦</div>
-      {path === "/" ? <Creator /> : <Recipient key={path} path={path} />}
+      {!path ? (
+        <Cake count={5} />
+      ) : path === "/" ? (
+        <Creator />
+      ) : (
+        <Recipient key={path} path={path} />
+      )}
       <a className="privacy" href="/privacy/">
         Privacy
       </a>
@@ -32,11 +38,7 @@ export default function Home() {
 }
 function Recipient({ path }: { path: string }) {
   const [done, setDone] = useState(false);
-  const cake = path.startsWith("/#v1.")
-    ? decodeCakeData(path.slice(2))
-    : /^\/cake\/[-_a-zA-Z0-9]+\/?$/.test(path)
-      ? decodeCakeData(path.split("/")[2])
-      : null;
+  const cake = cakeFromPath(path);
   if (!cake)
     return (
       <>
