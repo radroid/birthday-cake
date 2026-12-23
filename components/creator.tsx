@@ -24,7 +24,7 @@ export function Creator() {
   useEffect(() => {
     // On a phone the page's rounded top covers the foot of the scene.
     if (mode === "live" && !matchMedia("(min-width: 860px)").matches)
-      stage.current?.frame(0, 26);
+      stage.current?.frame(0, 44);
   }, [mode, stage]);
   const over = name.length > nameLimit || message.length > noteLimit;
   async function share(copy: boolean) {

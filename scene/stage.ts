@@ -44,7 +44,8 @@ import { bakeCake, type CakeModel } from "./cake";
 import { buildParty, partyColours, partyEnd } from "./party";
 import { reflections } from "./reflections";
 import { drawing, lathe, painted } from "./shapes";
-import { cakeHeight } from "./size";
+import { clamp, dish, reach, serve, smooth } from "./serving";
+import { cakeHeight, plateTop, tableDeep, tableTop, tableWide } from "./size";
 
 export interface Look {
   flavour: Style;
@@ -74,24 +75,11 @@ export interface Stage {
   dispose(): void;
 }
 
-const tableTop = 1.55,
-  plateTop = 2.17,
-  cakeTop = plateTop + cakeHeight,
+const cakeTop = plateTop + cakeHeight,
   flight = 2.9,
+  /** Seconds the slice takes to reach its plate. */
+  serving = 1.9,
   scraps = 420;
-const clamp = (value: number, low: number, high: number) =>
-  Math.max(low, Math.min(high, value));
-const smooth = (t: number) => {
-  const x = clamp(t, 0, 1);
-  return x * x * x * (x * (x * 6 - 15) + 10);
-};
-
-/** Where a served slice stands, and which way its tip points. */
-const dish = { x: 1.62, z: 1.26, tip: -Math.PI * 0.5 },
-  serving = 1.9;
-
-/** The short way round to an angle. */
-const turnTo = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** Lets the page answer taps and typing between two pieces of work. */
 const breather = () => new Promise((resolve) => setTimeout(resolve));
@@ -117,12 +105,15 @@ function table() {
   edge.push([0.001, 1.55]);
   const geometry = lathe(edge, 180);
   const spot = geometry.getAttribute("position");
+  // Deeper than it is wide, so a slice fits in front beside the stand.
+  const wide = tableWide / 2.49,
+    deep = tableDeep / 2.49;
   for (let i = 0; i < spot.count; i++) {
     const drop = smooth((1.5 - spot.getY(i)) / 1.6);
     const angle = Math.atan2(spot.getX(i), spot.getZ(i));
     const fold = 1 + Math.sin(angle * 15) * 0.075 * drop;
-    spot.setX(i, spot.getX(i) * fold);
-    spot.setZ(i, spot.getZ(i) * fold);
+    spot.setX(i, spot.getX(i) * fold * wide);
+    spot.setZ(i, spot.getZ(i) * fold * deep);
   }
   geometry.computeVertexNormals();
   const material = new MeshStandardMaterial({
@@ -229,12 +220,12 @@ export async function createStage(
         lathe(
           [
             [0.001, 0.02],
-            [0.42, 0.02],
-            [0.46, 0.0],
-            [0.74, 0.07],
-            [0.75, 0.085],
-            [0.72, 0.085],
-            [0.5, 0.035],
+            [dish.foot - 0.04, 0.02],
+            [dish.foot, 0],
+            [dish.rim - 0.02, 0.07],
+            [dish.rim - 0.01, 0.085],
+            [dish.rim - 0.04, 0.085],
+            [dish.flat, 0.035],
             [0.001, 0.035],
           ],
           56,
@@ -244,10 +235,10 @@ export async function createStage(
       [
         lathe(
           [
-            [0.735, 0.07],
-            [0.765, 0.08],
-            [0.755, 0.098],
-            [0.725, 0.092],
+            [dish.rim - 0.025, 0.07],
+            [dish.rim + 0.005, 0.08],
+            [dish.rim - 0.005, 0.098],
+            [dish.rim - 0.035, 0.092],
           ],
           56,
         ),
@@ -370,7 +361,7 @@ export async function createStage(
     // Fit the cake into the part of the screen the page leaves free.
     const slope = Math.tan((lens * Math.PI) / 360);
     const seenWide = 4.7 + 3.5 * journey + (options.open ? 1 : 0),
-      seenTall = 4.3 + 3.6 * journey;
+      seenTall = 4.3 + 3.6 * journey + (options.open ? 0.35 : 0);
     const far = Math.max(
       seenWide / (2 * slope * (width / height)),
       seenTall / (2 * slope * (gap / height)),
@@ -416,31 +407,15 @@ export async function createStage(
     renderer.toneMappingExposure = 1 + 0.14 * day + blink;
   }
 
-  /** The slice slides out, swings round the cake and lands on its plate. */
+  /** Puts the slice where it has got to. */
   function placeSlice() {
     const { slice, middle, lift } = cake!;
-    const out = smooth(served / 0.35),
-      over = smooth((served - 0.22) / 0.78);
-    const way = angle + middle;
-    // Measured at the middle of the slice's base.
-    const reach = 0.86;
-    const nearX = Math.sin(way) * (reach + out * 1.15),
-      nearZ = Math.cos(way) * (reach + out * 1.15);
-    const homeY = plateTop + lift,
-      dishY = tableTop + 0.036;
-    const facing = angle + turnTo(dish.tip + Math.PI - way) * over;
-    const x = nearX + (dish.x - nearX) * over + Math.sin(over * Math.PI) * 1.1,
-      z = nearZ + (dish.z - nearZ) * over;
-    const y =
-      homeY +
-      (dishY - homeY) * over +
-      out * 0.12 * (1 - over) +
-      Math.sin(over * Math.PI) * 0.7;
-    slice.rotation.y = facing;
+    const { x, y, z, crust } = serve(served, angle + middle, lift);
+    slice.rotation.y = crust - middle;
     slice.position.set(
-      x - Math.sin(facing + middle) * reach,
+      x - Math.sin(crust) * reach,
       y - lift,
-      z - Math.cos(facing + middle) * reach,
+      z - Math.cos(crust) * reach,
     );
   }
   /** Where a flame is now, whether or not its candle left with the slice. */

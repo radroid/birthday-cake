@@ -15,7 +15,7 @@ import { recipes } from "./cakes";
 import { candleColours, digit, stripes } from "./candles";
 import { Kit, type Writing } from "./kit";
 import { drawing, fit, lathe, painted } from "./shapes";
-import { cakeHeight, candleHeight } from "./size";
+import { cakeHeight, candleHeight, standRadius } from "./size";
 
 export interface CakeLook {
   flavour: Style;
@@ -54,11 +54,11 @@ function stand(lift: number) {
           [0.26, -0.36],
           [0.23, lift - 0.2],
           [0.5, lift - 0.1],
-          [1.75, lift - 0.07],
-          [1.94, lift + 0.02],
-          [1.98, lift + 0.06],
-          [1.94, lift + 0.07],
-          [1.8, lift],
+          [standRadius - 0.23, lift - 0.07],
+          [standRadius - 0.04, lift + 0.02],
+          [standRadius, lift + 0.06],
+          [standRadius - 0.04, lift + 0.07],
+          [standRadius - 0.18, lift],
           [0.001, lift],
         ],
         72,
@@ -68,11 +68,11 @@ function stand(lift: number) {
     [
       lathe(
         [
-          [1.955, lift + 0.045],
-          [1.995, lift + 0.06],
-          [1.99, lift + 0.085],
-          [1.95, lift + 0.085],
-          [1.94, lift + 0.06],
+          [standRadius - 0.025, lift + 0.045],
+          [standRadius + 0.015, lift + 0.06],
+          [standRadius + 0.01, lift + 0.085],
+          [standRadius - 0.03, lift + 0.085],
+          [standRadius - 0.04, lift + 0.06],
         ],
         72,
       ),
