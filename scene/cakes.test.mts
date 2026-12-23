@@ -6,7 +6,7 @@ import { sliceHalf } from "../lib/slice.ts";
 import { arrange } from "../lib/wind.ts";
 import { bakeCake } from "./cake.ts";
 import { recipes } from "./cakes/index.ts";
-import { cakeHeight } from "./size.ts";
+import { cakeHeight, standRadius } from "./size.ts";
 
 // Textures are drawn on a canvas, which tests do not have.
 const pen = new Proxy({} as Record<string | symbol, unknown>, {
@@ -79,6 +79,15 @@ for (const flavour of Object.keys(flavours) as Style[]) {
             over = Math.max(over, past > Math.PI / 2 ? r : r * Math.sin(past));
         }
       assert.ok(over < 0.075, `sticks out ${over.toFixed(2)}`);
+
+      // The rim stands 0.085 above the stand, just inside its edge.
+      let widest = 0;
+      for (const mesh of meshes(cake.group))
+        if (mesh.name !== "plate")
+          for (const { x, y, z } of corners(mesh))
+            if (y < cake.lift + 0.085)
+              widest = Math.max(widest, Math.hypot(x, z));
+      assert.ok(widest < standRadius - 0.04, `${widest.toFixed(2)} wide`);
       cake.dispose();
     }
   });
