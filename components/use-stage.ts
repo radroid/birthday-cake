@@ -39,6 +39,7 @@ export function useStage(
         const ready = await createStage(box, {
           look,
           playable,
+          open: !playable,
           still: matchMedia("(prefers-reduced-motion: reduce)").matches,
           onLeft,
           onOut,

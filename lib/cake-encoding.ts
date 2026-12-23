@@ -1,10 +1,5 @@
-export const styles = [
-  "chocolate",
-  "vanilla",
-  "strawberry",
-  "rainbow",
-] as const;
-export type Style = (typeof styles)[number];
+import { isStyle, type Style } from "./flavours.ts";
+
 export interface CakeData {
   name: string;
   message: string;
@@ -23,9 +18,6 @@ function safeText(value: unknown, limit: number): value is string {
     value.length <= limit &&
     !forbidden.test(value.replace(/[\r\n\t]/g, ""))
   );
-}
-export function isStyle(value: unknown): value is Style {
-  return styles.some((style) => style === value);
 }
 function parse(data: unknown, modern: boolean): CakeData | null {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;

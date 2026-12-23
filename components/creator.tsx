@@ -4,16 +4,15 @@ import {
   generateCakeUrl,
   nameLimit,
   noteLimit,
-  styles,
-  type Style,
 } from "../lib/cake-encoding";
+import { flavours, menu, type Style } from "../lib/flavours";
 import { Cake } from "./cake";
 import { useStage } from "./use-stage";
 
 export function Creator() {
   const [name, setName] = useState(""),
     [message, setMessage] = useState(""),
-    [style, setStyle] = useState<Style>("chocolate"),
+    [style, setStyle] = useState<Style>("strawberries"),
     [age, setAge] = useState(5);
   const [url, setUrl] = useState(""),
     [status, setStatus] = useState("");
@@ -93,6 +92,37 @@ export function Creator() {
               }
             }}
           >
+            <fieldset>
+              <legend>Pick a cake</legend>
+              <div className="menu">
+                {menu.map(({ title, cakes }) => (
+                  <div key={title} role="group" aria-label={title}>
+                    <span>{title}</span>
+                    {cakes.map((value) => (
+                      <label key={value}>
+                        <input
+                          type="radio"
+                          name="flavour"
+                          checked={style === value}
+                          onChange={() => setStyle(value)}
+                        />
+                        {/* A plain image: this site has no image server. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/cakes/${value}.webp`}
+                          alt=""
+                          width={88}
+                          height={88}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        {flavours[value].name}
+                      </label>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </fieldset>
             <small>Add a name, a note or both. Some emoji count twice.</small>
             <label>
               Birthday name{" "}
@@ -122,20 +152,6 @@ export function Creator() {
                 aria-invalid={message.length > noteLimit}
               />
             </label>
-            <fieldset>
-              <legend>Flavour</legend>
-              {styles.map((value) => (
-                <label key={value} className={value}>
-                  <input
-                    type="radio"
-                    name="flavour"
-                    checked={style === value}
-                    onChange={() => setStyle(value)}
-                  />
-                  {value[0].toUpperCase() + value.slice(1)}
-                </label>
-              ))}
-            </fieldset>
             <div className="step">
               Candles
               <button

@@ -1,10 +1,5 @@
-import type { Style } from "../lib/cake-encoding";
-const sponge = {
-  chocolate: ["#51202a", "#a75b40", "#863523", "#4b1421"],
-  vanilla: ["#d98b40", "#ffe8a3", "#ffc860", "#d98b40"],
-  strawberry: ["#b53659", "#ffb9b6", "#ff7186", "#c13654"],
-  rainbow: ["#ec4360", "#ffcc53", "#47c8ac", "#8b63de"],
-};
+import { flavours, type Style } from "../lib/flavours";
+
 export function Cake({
   count,
   flavour = "chocolate",
@@ -27,7 +22,7 @@ export function Cake({
     >
       <defs>
         <linearGradient id="sponge">
-          {sponge[flavour].map((color, i) => (
+          {flavours[flavour].drawn.map((color, i) => (
             <stop key={i} offset={i / 3} stopColor={color} />
           ))}
         </linearGradient>

@@ -5,6 +5,7 @@ import {
   generateCakeUrl,
   decodeCakeData,
 } from "./cake-encoding.ts";
+import { flavours, menu, type Style } from "./flavours.ts";
 
 test("A cake keeps its name and note in any language", () => {
   const cake = { name: "花🌷", message: "जन्मदिन مبارक 🎂 مرحبا", age: 6 };
@@ -98,12 +99,7 @@ test("Names and notes may stand alone up to their UTF-16 limits", () => {
   );
 });
 test("Only permitted styles are written and chocolate is implicit", () => {
-  for (const style of [
-    "chocolate",
-    "vanilla",
-    "strawberry",
-    "rainbow",
-  ] as const) {
+  for (const style of Object.keys(flavours) as Style[]) {
     const url = generateCakeUrl({
       name: "",
       message: "祝你\t快乐\r\n🎉",
@@ -116,6 +112,41 @@ test("Only permitted styles are written and chocolate is implicit", () => {
       style !== "chocolate",
     );
   }
+});
+test("Flavours once sent in a link stay on the menu", () => {
+  // Links live in chats for years, so these names can never change or go.
+  for (const style of [
+    "chocolate",
+    "vanilla",
+    "strawberry",
+    "rainbow",
+    "classic",
+    "strawberries",
+    "red-velvet",
+    "cookies",
+    "confetti",
+    "lemon",
+    "caramel",
+    "raspberry",
+    "tuxedo",
+    "mango",
+  ])
+    assert.equal(
+      cakeFromPath(fragment(JSON.stringify({ n: "Ana", a: 5, s: style })))
+        ?.style,
+      style,
+    );
+  for (const style of ["constructor", "__proto__", "toString", "Classic", ""])
+    assert.equal(
+      cakeFromPath(fragment(JSON.stringify({ n: "Ana", a: 5, s: style }))),
+      null,
+    );
+});
+test("The menu offers every flavour once, with its own name", () => {
+  const offered = menu.flatMap(({ cakes }) => cakes);
+  assert.deepEqual(offered.toSorted(), Object.keys(flavours).toSorted());
+  const names = offered.map((style) => flavours[style].name);
+  assert.equal(new Set(names).size, names.length);
 });
 test("A payload is at most 1400 UTF-8 bytes and must be canonical", () => {
   const json = '{"m":"x","a":1}'.padEnd(1400);

@@ -26,7 +26,8 @@ import {
   type Material,
 } from "three";
 import type { Vector } from "../lib/confetti";
-import { candleColours, stripes, swirl } from "./cake";
+import { candleColours, stripes } from "./candles";
+import { swirl } from "./pantry";
 import { dice, drawing, fit, lathe, painted } from "./shapes";
 
 /** Where the cake stops, in front of everyone. */

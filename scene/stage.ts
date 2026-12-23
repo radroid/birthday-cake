@@ -10,25 +10,21 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
   type Object3D,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   PointLight,
   Quaternion,
   Raycaster,
   RepeatWrapping,
   Scene,
-  SphereGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
-  BackSide,
 } from "three";
-import type { Style } from "../lib/cake-encoding";
+import type { Style } from "../lib/flavours";
 import { confetti, type Vector } from "../lib/confetti";
 import { gestureFor, gustFrom, type Grab } from "../lib/gesture";
 import { revealTiming } from "../lib/reveal";
@@ -44,9 +40,11 @@ import {
   type Gust,
 } from "../lib/wind";
 import { flameSprites, smokeSprites, windRibbons } from "./air";
-import { bakeCake, cakeHeight, type CakeModel } from "./cake";
+import { bakeCake, type CakeModel } from "./cake";
 import { buildParty, partyColours, partyEnd } from "./party";
-import { drawing, lathe } from "./shapes";
+import { reflections } from "./reflections";
+import { drawing, lathe, painted } from "./shapes";
+import { cakeHeight } from "./size";
 
 export interface Look {
   flavour: Style;
@@ -55,6 +53,8 @@ export interface Look {
   name: string;
 }
 export interface StageOptions {
+  /** Whether a slice is out from the start, to show what is inside. */
+  open?: boolean;
   look: Look;
   /** The maker can turn the cake but not blow it out. */
   playable: boolean;
@@ -74,7 +74,8 @@ export interface Stage {
   dispose(): void;
 }
 
-const plateTop = 2.17,
+const tableTop = 1.55,
+  plateTop = 2.17,
   cakeTop = plateTop + cakeHeight,
   flight = 2.9,
   scraps = 420;
@@ -85,40 +86,16 @@ const smooth = (t: number) => {
   return x * x * x * (x * (x * 6 - 15) + 10);
 };
 
+/** Where a served slice stands, and which way its tip points. */
+const dish = { x: 1.12, z: 1.42, tip: Math.PI * 0.56 },
+  serving = 1.9;
+
+/** The short way round to an angle. */
+const turnTo = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
 /** Lets the page answer taps and typing between two pieces of work. */
 const breather = () => new Promise((resolve) => setTimeout(resolve));
 
-/** A dim room with three soft lamps, for reflections in icing and china. */
-function reflections(renderer: WebGLRenderer) {
-  const room = new Scene();
-  const parts: Mesh[] = [];
-  const glow = (color: string, power: number) => {
-    const material = new MeshBasicMaterial({ side: BackSide });
-    material.color.set(color).multiplyScalar(power);
-    return material;
-  };
-  parts.push(new Mesh(new SphereGeometry(10, 24, 16), glow("#c79aa8", 0.55)));
-  const lamps: [number, number, number, number, string, number][] = [
-    [-5, 6, 3, 2.2, "#fff2dc", 9],
-    [6, 4, 4, 1.4, "#ffd2b0", 7],
-    [1, 7, -5, 2, "#d6ecff", 6],
-  ];
-  for (const [x, y, z, size, color, power] of lamps) {
-    const lamp = new Mesh(new SphereGeometry(size, 16, 12), glow(color, power));
-    (lamp.material as MeshBasicMaterial).side = DoubleSide;
-    lamp.position.set(x, y, z);
-    parts.push(lamp);
-  }
-  room.add(...parts);
-  const maker = new PMREMGenerator(renderer);
-  const target = maker.fromScene(room, 0.03);
-  maker.dispose();
-  parts.forEach((part) => {
-    part.geometry.dispose();
-    (part.material as MeshBasicMaterial).dispose();
-  });
-  return target;
-}
 function table() {
   const map = drawing(256, 32, (pen) => {
     pen.fillStyle = "#fff3e2";
@@ -246,6 +223,42 @@ export async function createStage(
   const trolley = new Group();
   const cloth = table();
   trolley.add(cloth.mesh);
+  const china = new Mesh(
+    painted([
+      [
+        lathe(
+          [
+            [0.001, 0.02],
+            [0.42, 0.02],
+            [0.46, 0.0],
+            [0.74, 0.07],
+            [0.75, 0.085],
+            [0.72, 0.085],
+            [0.5, 0.035],
+            [0.001, 0.035],
+          ],
+          56,
+        ),
+        "#fffaf2",
+      ],
+      [
+        lathe(
+          [
+            [0.735, 0.07],
+            [0.765, 0.08],
+            [0.755, 0.098],
+            [0.725, 0.092],
+          ],
+          56,
+        ),
+        "#f5b93f",
+      ],
+    ]),
+    new MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }),
+  );
+  china.position.set(dish.x, tableTop, dish.z);
+  china.castShadow = china.receiveShadow = true;
+  trolley.add(china);
   scene.add(trolley);
   const spinner = new Group();
   spinner.position.y = plateTop;
@@ -287,6 +300,8 @@ export async function createStage(
     breath = 0,
     breathTime = 0,
     idle = 0;
+  /** How far the slice is on its way: 0 in the cake, 1 on the little plate. */
+  let served = options.open ? 1 : 0;
   let sweep: { started: number; delays: number[] } | undefined;
   let fired = 0;
   const smoking: { from: number; index: number }[] = [];
@@ -302,12 +317,16 @@ export async function createStage(
     if (cake && name !== look.name.trim()) faceUntil = clock + 4;
     look = next;
     if (rebuilt) {
-      cake?.dispose();
+      const old = cake;
       candles = arrange(next.count, Boolean(next.digits));
       fires = light(candles.length);
       const { flavour, digits } = next;
       cake = bakeCake({ flavour, candles, digits });
       spinner.add(cake.group);
+      trolley.add(cake.slice);
+      cake.part(served > 0);
+      // Last, so both cakes can share what the phone already prepared.
+      old?.dispose();
     }
     cake?.write(name || "Happy birthday", family);
     party.write(name, family);
@@ -395,6 +414,39 @@ export async function createStage(
     // Lights on: a short bright blink, like a room waking up.
     const blink = day > 0 && day < 1 ? Math.sin(day * Math.PI) * 0.35 : 0;
     renderer.toneMappingExposure = 1 + 0.14 * day + blink;
+  }
+
+  /** The slice slides out, swings round the cake and lands on its plate. */
+  function placeSlice() {
+    const { slice, middle, lift } = cake!;
+    const out = smooth(served / 0.35),
+      over = smooth((served - 0.22) / 0.78);
+    const way = angle + middle;
+    // Measured at the middle of the slice's base.
+    const reach = 0.86;
+    const nearX = Math.sin(way) * (reach + out * 1.15),
+      nearZ = Math.cos(way) * (reach + out * 1.15);
+    const homeY = plateTop + lift,
+      dishY = tableTop + 0.036;
+    const facing = angle + turnTo(dish.tip + Math.PI - way) * over;
+    const x = nearX + (dish.x - nearX) * over + Math.sin(over * Math.PI) * 1.1,
+      z = nearZ + (dish.z - nearZ) * over;
+    const y =
+      homeY +
+      (dishY - homeY) * over +
+      out * 0.12 * (1 - over) +
+      Math.sin(over * Math.PI) * 0.7;
+    slice.rotation.y = facing;
+    slice.position.set(
+      x - Math.sin(facing + middle) * reach,
+      y - lift,
+      z - Math.cos(facing + middle) * reach,
+    );
+  }
+  /** Where a flame is now, whether or not its candle left with the slice. */
+  function wickAt(index: number) {
+    point.copy(cake!.wicks[index]);
+    return (cake!.leaves[index] ? cake!.slice : spinner).localToWorld(point);
   }
 
   const felt = { x: 0, z: 0 };
@@ -531,6 +583,12 @@ export async function createStage(
     // While a finger holds the cake, only the finger turns it.
     if (dragging !== "turn") angle += spinSpeed * dt;
     spinner.rotation.y = angle;
+    if (since > flight + 0.5 && served < 1) {
+      if (!served) cake!.part(true);
+      served = still ? 1 : Math.min(1, served + dt / serving);
+    }
+    placeSlice();
+    trolley.updateMatrixWorld();
 
     gusts.forEach((gust) => (gust.age += dt));
     gusts = gusts.filter((gust) => gust.age < 1);
@@ -551,9 +609,8 @@ export async function createStage(
     let glow = 0,
       glowX = 0,
       glowZ = 0;
-    cake!.wicks.forEach((wick, i) => {
-      point.copy(wick);
-      spinner.localToWorld(point);
+    cake!.wicks.forEach((_, i) => {
+      wickAt(i);
       const flame = fires[i];
       flames.set(
         i,
@@ -589,8 +646,7 @@ export async function createStage(
       }
       if (Math.floor(age / 0.1) === Math.floor((age - dt) / 0.1) && age > dt)
         continue;
-      point.copy(cake!.wicks[index]);
-      spinner.localToWorld(point);
+      wickAt(index);
       smoke.puff(point, fires[index].leanX * 0.8, fires[index].leanZ * 0.8);
     }
     smoke.step(dt, windNear);
@@ -796,6 +852,8 @@ export async function createStage(
       cake?.dispose();
       party.dispose();
       cloth.dispose();
+      china.geometry.dispose();
+      china.material.dispose();
       mirror.dispose();
       for (const mesh of [flames.mesh, smoke.mesh, ribbons.mesh, paperMesh]) {
         mesh.geometry.dispose();

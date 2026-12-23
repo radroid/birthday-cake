@@ -128,3 +128,155 @@ export function fit(
   }
   return best;
 }
+function hash(x: number, y: number, z: number) {
+  let n =
+    Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 974711);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 2147483648 - 1;
+}
+/** Smooth, repeatable unevenness between -1 and 1, one bump per unit. */
+export function uneven(x: number, y: number, z = 0) {
+  const ix = Math.floor(x),
+    iy = Math.floor(y),
+    iz = Math.floor(z);
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const fx = ease(x - ix),
+    fy = ease(y - iy),
+    fz = ease(z - iz);
+  let sum = 0;
+  for (let c = 0; c < 8; c++) {
+    const a = c & 1,
+      b = (c >> 1) & 1,
+      d = c >> 2;
+    const weight =
+      (a ? fx : 1 - fx) * (b ? fy : 1 - fy) * (d ? fz : 1 - fz);
+    if (weight) sum += weight * hash(ix + a, iy + b, iz + d);
+  }
+  return sum;
+}
+
+/**
+ * A surface around the cake's middle: how far out and how high it is, looking
+ * towards `angle`, with `v` running from its lower edge (0) to its upper (1).
+ */
+export type Skin = (angle: number, v: number) => [r: number, y: number];
+/** Follows straight lines between points, at an even pace. */
+export function along(points: [number, number][]) {
+  const steps = [0];
+  for (let i = 1; i < points.length; i++)
+    steps.push(
+      steps[i - 1] +
+        Math.hypot(
+          points[i][0] - points[i - 1][0],
+          points[i][1] - points[i - 1][1],
+        ),
+    );
+  const all = steps[steps.length - 1];
+  return (v: number): [number, number] => {
+    const at = Math.min(1, Math.max(0, v)) * all;
+    let i = 1;
+    while (i < steps.length - 1 && steps[i] < at) i++;
+    const t = (at - steps[i - 1]) / (steps[i] - steps[i - 1] || 1);
+    return [
+      points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t,
+      points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t,
+    ];
+  };
+}
+/** Up a wall, over a rounded edge and in to the middle. */
+export function drum(
+  radius: number,
+  from: number,
+  height: number,
+  round: number,
+): [number, number][] {
+  const points: [number, number][] = [[radius, from]];
+  for (let i = 0; i <= 8; i++) {
+    const bend = (i / 8) * (Math.PI / 2);
+    points.push([
+      radius - round + round * Math.cos(bend),
+      height - round + round * Math.sin(bend),
+    ]);
+  }
+  points.push([0.002, height]);
+  return points;
+}
+export interface Spot {
+  angle: number;
+  v: number;
+  r: number;
+  x: number;
+  y: number;
+  z: number;
+}
+/** Part of a skin. Its edges shade as if the rest were still there. */
+export function sheet(
+  skin: Skin,
+  from: number,
+  to: number,
+  columns: number,
+  rows: number,
+  options: {
+    paint?: (color: Color, spot: Spot) => void;
+    /** Lay textures flat on the top instead of wrapping them round the side. */
+    flat?: boolean;
+  } = {},
+) {
+  const count = (columns + 1) * (rows + 1);
+  const position = new Float32Array(count * 3),
+    normal = new Float32Array(count * 3),
+    uv = new Float32Array(count * 2),
+    index: number[] = [];
+  const paint = options.paint && new Float32Array(count * 3);
+  const color = new Color();
+  const at = (angle: number, v: number): Point => {
+    const [r, y] = skin(angle, v);
+    return [Math.sin(angle) * r, y, Math.cos(angle) * r];
+  };
+  let i = 0;
+  for (let row = 0; row <= rows; row++)
+    for (let column = 0; column <= columns; column++, i++) {
+      const v = row / rows,
+        angle = from + ((to - from) * column) / columns;
+      const [r, y] = skin(angle, v);
+      const x = Math.sin(angle) * r,
+        z = Math.cos(angle) * r;
+      position.set([x, y, z], i * 3);
+      const a = at(angle + 0.004, v),
+        b = at(angle - 0.004, v),
+        c = at(angle, Math.min(1, v + 0.004)),
+        d = at(angle, Math.max(0, v - 0.004));
+      const ax = a[0] - b[0],
+        ay = a[1] - b[1],
+        az = a[2] - b[2],
+        cx = c[0] - d[0],
+        cy = c[1] - d[1],
+        cz = c[2] - d[2];
+      const nx = ay * cz - az * cy,
+        ny = az * cx - ax * cz,
+        nz = ax * cy - ay * cx;
+      const long = Math.hypot(nx, ny, nz);
+      normal.set(
+        long > 1e-9 ? [nx / long, ny / long, nz / long] : [0, 1, 0],
+        i * 3,
+      );
+      uv.set(options.flat ? [x, z] : [angle * 1.5, y], i * 2);
+      if (options.paint && paint) {
+        options.paint(color, { angle, v, r, x, y, z });
+        color.toArray(paint, i * 3);
+      }
+    }
+  const wide = columns + 1;
+  for (let row = 0; row < rows; row++)
+    for (let column = 0; column < columns; column++) {
+      const a = row * wide + column;
+      index.push(a, a + 1, a + wide, a + 1, a + wide + 1, a + wide);
+    }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new BufferAttribute(normal, 3));
+  geometry.setAttribute("uv", new BufferAttribute(uv, 2));
+  if (paint) geometry.setAttribute("color", new BufferAttribute(paint, 3));
+  geometry.setIndex(index);
+  return geometry;
+}

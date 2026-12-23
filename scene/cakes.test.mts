@@ -1,0 +1,85 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from "three";
+import { flavours, type Style } from "../lib/flavours.ts";
+import { sliceHalf } from "../lib/slice.ts";
+import { arrange } from "../lib/wind.ts";
+import { bakeCake } from "./cake.ts";
+import { recipes } from "./cakes/index.ts";
+import { cakeHeight } from "./size.ts";
+
+// Textures are drawn on a canvas, which tests do not have.
+const pen = new Proxy({} as Record<string | symbol, unknown>, {
+  get: (own, key) =>
+    key in own
+      ? own[key]
+      : key === "measureText"
+        ? () => ({ width: 300 })
+        : key === "createLinearGradient"
+          ? () => ({ addColorStop() {} })
+          : () => {},
+});
+Object.assign(globalThis, {
+  document: {
+    createElement: () => ({ getContext: () => ((pen.canvas = {}), pen) }),
+  },
+});
+
+function meshes(group: Object3D) {
+  const found: Mesh[] = [];
+  group.updateMatrixWorld(true);
+  group.traverse((thing) => {
+    if (thing instanceof Mesh) found.push(thing);
+  });
+  return found;
+}
+function triangles(mesh: Mesh) {
+  const { index, attributes } = mesh.geometry;
+  const each = (index?.count ?? attributes.position.count) / 3;
+  return each * (mesh instanceof InstancedMesh ? mesh.count : 1);
+}
+/** Every corner of a mesh, where it really is on the cake. */
+function* corners(mesh: Mesh) {
+  const spot = mesh.geometry.getAttribute("position");
+  const copies = mesh instanceof InstancedMesh ? mesh.count : 1;
+  const matrix = new Matrix4(),
+    point = new Vector3();
+  for (let copy = 0; copy < copies; copy++) {
+    if (mesh instanceof InstancedMesh) mesh.getMatrixAt(copy, matrix);
+    for (let i = 0; i < spot.count; i++)
+      yield point
+        .fromBufferAttribute(spot, i)
+        .applyMatrix4(matrix)
+        .applyMatrix4(mesh.matrixWorld);
+  }
+}
+
+for (const flavour of Object.keys(flavours) as Style[]) {
+  test(`${flavour}: bakes, stays light enough for a phone and cuts cleanly`, () => {
+    assert.ok(recipes[flavour].height <= cakeHeight);
+    for (const candles of [arrange(5), arrange(12), arrange(2, true)]) {
+      const cake = bakeCake({
+        flavour,
+        candles,
+        digits: candles.length === 2 ? "40" : undefined,
+      });
+      const all = [...meshes(cake.group), ...meshes(cake.slice)];
+      const total = all.reduce((sum, mesh) => sum + triangles(mesh), 0);
+      assert.ok(total < 145_000, `${Math.round(total / 1000)}k triangles`);
+
+      let over = 0;
+      for (const mesh of meshes(cake.slice))
+        for (const { x, y, z } of corners(mesh)) {
+          assert.ok(Number.isFinite(x + y + z));
+          const off = Math.atan2(x, z) - cake.middle;
+          const past =
+            Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) - sliceHalf;
+          const r = Math.hypot(x, z);
+          if (past > 0 && r > 0.2)
+            over = Math.max(over, past > Math.PI / 2 ? r : r * Math.sin(past));
+        }
+      assert.ok(over < 0.075, `sticks out ${over.toFixed(2)}`);
+      cake.dispose();
+    }
+  });
+}
