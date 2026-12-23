@@ -1,70 +1,79 @@
 export interface CakeData {
+  name: string;
   message: string;
   age: number;
-  style: 'chocolate' | 'vanilla' | 'strawberry' | 'rainbow';
 }
-
-interface CompressedCakeData {
-  m: string; // message
-  a: number; // age (number of candles)
-  s: string; // style
+const segments =
+  typeof Intl.Segmenter === "function" &&
+  new Intl.Segmenter(undefined, { granularity: "grapheme" });
+export const lengthOf = (text: string) =>
+  text.length > 4096
+    ? text.length
+    : segments
+      ? Array.from(segments.segment(text)).length
+      : Array.from(text).length;
+export const nameLimit = 40,
+  noteLimit = 240,
+  candleLimit = 12;
+const validText = (value: unknown, max: number): value is string =>
+  typeof value === "string" &&
+  value.length <= 4096 &&
+  !!value.trim() &&
+  lengthOf(value) <= max;
+function valid({ name, message, age }: CakeData) {
+  return (
+    Number.isInteger(age) &&
+    age >= 1 &&
+    age <= candleLimit &&
+    validText(name, nameLimit) &&
+    validText(message, noteLimit)
+  );
 }
-
-export function encodeCakeData(data: CakeData): string {
-  const compressed: CompressedCakeData = {
-    m: data.message,
-    a: data.age,
-    s: data.style,
-  };
-  const json = JSON.stringify(compressed);
-  // Use base64url encoding (URL-safe)
-  return btoa(json)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+function base64(bytes: string) {
+  return btoa(bytes)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
 }
-
+export function generateCakeUrl(data: CakeData) {
+  if (!valid(data)) throw Error("Check the name, note and candles.");
+  const bytes = new TextEncoder().encode(
+    JSON.stringify({ n: data.name, m: data.message, a: data.age }),
+  );
+  if (bytes.length > 1400)
+    throw Error("This link is too long. Try a shorter note or fewer emoji.");
+  return "/#v1." + base64(String.fromCharCode(...bytes));
+}
 export function decodeCakeData(encoded: string): CakeData | null {
   try {
-    // Restore base64 padding and characters
-    let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-    while (base64.length % 4) {
-      base64 += '=';
+    const modern = encoded.startsWith("v1.");
+    const body = modern ? encoded.slice(3) : encoded;
+    if (body.length > 2000 || !/^[-_A-Za-z0-9]+$/.test(body)) return null;
+    const raw = atob(body.replaceAll("-", "+").replaceAll("_", "/"));
+    if (base64(raw) !== body || raw.length > 1400) return null;
+    if (modern) {
+      const {
+        n: name,
+        m: message,
+        a: age,
+      } = JSON.parse(
+        new TextDecoder("utf-8", { fatal: true }).decode(
+          Uint8Array.from(raw, (c) => c.charCodeAt(0)),
+        ),
+      );
+      const cake = { name, message, age };
+      return valid(cake) ? cake : null;
     }
-    const json = atob(base64);
-    const compressed: CompressedCakeData = JSON.parse(json);
-
-    // Validate data
-    if (
-      typeof compressed.m !== 'string' ||
-      typeof compressed.a !== 'number' ||
-      typeof compressed.s !== 'string'
-    ) {
-      return null;
-    }
-
-    // Validate style
-    const validStyles = ['chocolate', 'vanilla', 'strawberry', 'rainbow'];
-    if (!validStyles.includes(compressed.s)) {
-      return null;
-    }
-
-    // Validate age (candle count)
-    if (compressed.a < 1 || compressed.a > 150) {
-      return null;
-    }
-
-    return {
-      message: compressed.m,
-      age: compressed.a,
-      style: compressed.s as CakeData['style'],
-    };
+    const { m, a, s } = JSON.parse(raw);
+    return typeof m === "string" &&
+      m.length <= 200 &&
+      Number.isInteger(a) &&
+      a >= 1 &&
+      a <= 150 &&
+      ["vanilla", "chocolate", "rainbow", "strawberry"].includes(s)
+      ? { name: "", message: m, age: a }
+      : null;
   } catch {
     return null;
   }
-}
-
-export function generateCakeUrl(data: CakeData): string {
-  const encoded = encodeCakeData(data);
-  return `/cake/${encoded}`;
 }

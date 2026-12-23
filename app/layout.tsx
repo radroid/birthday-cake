@@ -1,34 +1,28 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export const metadata: Metadata = {
-  title: "Birthday Cake Maker",
-  description: "Create and send virtual birthday cakes with candles to blow out!",
+const title = "A birthday cake for you";
+const description =
+  "Make a wish, blow out the candles and unwrap your birthday note.";
+export const metadata = {
+  title,
+  description,
+  referrer: "no-referrer",
+  openGraph: {
+    title,
+    description,
+    images: [
+      {
+        url: (process.env.SITE_ORIGIN || "") + "/cake.png",
+        width: 1200,
+        height: 630,
+        alt: "A strawberry cake with glowing candles",
+      },
+    ],
+  },
 };
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
