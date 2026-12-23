@@ -13,32 +13,38 @@ import {
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { around, dice, drawing, lathe, painted, uneven } from "./shapes";
 
-/** Piped cream: one ridged rope coiled up to a peak, about 0.42 wide. */
-export function rosette(steps = 72, sides = 21) {
-  const ridges = 7;
+/** Piped cream: one ridged rope coiled up to a peak, about 0.5 wide. */
+export function rosette(steps = 64, sides = 30) {
+  const ridges = 6;
+  const twist = 7;
+  // Sharp crests with round valleys, as a star nozzle leaves them.
+  const fold = (u: number, t: number) =>
+    1 - Math.abs(Math.sin(((u * ridges + t * twist) % 1) * Math.PI));
   const geometry = around(sides, steps, (u, t) => {
-    const turn = t * Math.PI * 2 * 2.7;
-    const coil = 0.112 * Math.pow(1 - t, 0.75);
-    const rise = 0.07 + 0.3 * Math.pow(t, 1.15);
-    const rope = 0.102 * Math.pow(1 - t, 0.45) + 0.004;
-    const around = -u * Math.PI * 2;
-    const ridge = 1 + 0.2 * Math.cos(around * ridges + t * 9);
-    const out = coil + Math.cos(around) * rope * ridge;
+    const turn = t * Math.PI * 2 * 2.6;
+    // The rope starts as a point tucked under the first coil.
+    const start = Math.min(1, t / 0.05) ** 0.5;
+    const coil = 0.135 * Math.pow(1 - t, 0.8) * (0.55 + 0.45 * start);
+    const rise = 0.075 + 0.33 * Math.pow(t, 1.12);
+    const rope = (0.125 * Math.pow(1 - t, 0.5) + 0.003) * start;
+    const round = -u * Math.PI * 2;
+    const ridge = 0.86 + 0.42 * fold(-u, t) ** 1.6;
+    const out = coil + Math.cos(round) * rope * ridge;
     return [
       Math.sin(turn) * out,
-      Math.max(0, rise + Math.sin(around) * rope * ridge),
+      Math.max(0, rise + Math.sin(round) * rope * ridge),
       Math.cos(turn) * out,
     ];
   });
-  // The folds stay a touch darker, as light does not reach them.
+  // Light does not reach into the folds.
   const uv = geometry.getAttribute("uv");
   const shade = new Float32Array(uv.count * 3);
   for (let i = 0; i < uv.count; i++) {
-    const fold = Math.cos(-uv.getX(i) * Math.PI * 2 * ridges + uv.getY(i) * 9);
-    const deep = Math.max(0, -fold) * 0.2;
-    shade.set([1 - deep, 1 - deep * 1.15, 1 - deep * 1.4], i * 3);
+    const deep = (1 - fold(-uv.getX(i), uv.getY(i))) ** 2 * 0.2;
+    shade.set([1 - deep * 0.8, 1 - deep, 1 - deep * 1.3], i * 3);
   }
   geometry.setAttribute("color", new BufferAttribute(shade, 3));
   return geometry;
@@ -70,42 +76,43 @@ export function crumbs(base: string, dark: string, light: string, seed = 7) {
   texture.wrapS = texture.wrapT = RepeatWrapping;
   return texture;
 }
+/** Red all through, with the seeds showing faintly under the glaze. */
 export function strawberrySkin() {
   const texture = drawing(256, 256, (pen) => {
     const ripe = pen.createLinearGradient(0, 0, 0, 256);
-    ripe.addColorStop(0, "#c70a1e");
-    ripe.addColorStop(0.75, "#d4101f");
-    ripe.addColorStop(1, "#e8604a");
+    ripe.addColorStop(0, "#8d0412");
+    ripe.addColorStop(0.45, "#ab0817");
+    ripe.addColorStop(1, "#bd1220");
     pen.fillStyle = ripe;
     pen.fillRect(0, 0, 256, 256);
-    for (let row = 0; row < 11; row++)
-      for (let i = 0; i < 12; i++) {
-        const x = (i + (row % 2) / 2) * (256 / 12) + 6,
-          y = row * 23 + 12;
-        pen.fillStyle = "rgba(110,0,16,.55)";
+    for (let row = 0; row < 10; row++)
+      for (let i = 0; i < 13; i++) {
+        const x = (i + (row % 2) / 2) * (256 / 13) + 6,
+          y = row * 25 + 14 + Math.sin(i * 5 + row) * 3;
+        pen.fillStyle = "rgba(80,0,10,.5)";
         pen.beginPath();
-        pen.ellipse(x, y, 4, 6.5, 0, 0, 7);
+        pen.ellipse(x, y, 3.6, 6, 0, 0, 7);
         pen.fill();
-        pen.fillStyle = "rgba(255,196,96,.8)";
+        pen.fillStyle = "rgba(233,120,62,.55)";
         pen.beginPath();
-        pen.ellipse(x, y + 1, 1.7, 3.6, 0, 0, 7);
+        pen.ellipse(x, y + 1, 1.3, 3, 0, 0, 7);
         pen.fill();
       }
   });
   texture.wrapS = RepeatWrapping;
   return texture;
 }
-/** Sitting on its shoulders with the point up, 0.36 tall. */
+/** Hulled and set down on its shoulders with the point up, 0.42 tall. */
 export function strawberry() {
-  return around(22, 14, (u, v) => {
+  return around(26, 18, (u, v) => {
     const angle = u * Math.PI * 2;
-    const y = v * 0.36;
+    // Straight sides from broad shoulders to a blunt point.
     const wide =
-      0.148 *
-      Math.pow(Math.sin(Math.min(1, v * 1.32 + 0.3) * (Math.PI / 2)), 0.7) *
-      Math.pow(Math.max(0, 1 - Math.pow(v, 2.6)), 0.62);
-    const r = wide * (1 + 0.05 * Math.sin(angle * 3 + v * 2));
-    return [Math.sin(angle) * r, y, Math.cos(angle) * r];
+      0.172 *
+      Math.min(1, 0.72 + v * 2.2) *
+      Math.pow(Math.max(0, 1 - Math.pow(v, 1.75)), 0.72);
+    const r = wide * (1 + 0.045 * Math.sin(angle * 3 + v * 2));
+    return [Math.sin(angle) * r + v * v * 0.025, v * 0.42, Math.cos(angle) * r];
   });
 }
 export function raspberry() {
@@ -202,8 +209,20 @@ export function shaving() {
 }
 export const rod = () => new CapsuleGeometry(0.014, 0.052, 2, 5);
 export const dot = () => new CylinderGeometry(0.036, 0.036, 0.012, 12);
-export const pearl = () => new SphereGeometry(0.021, 7, 5);
+export const pearl = () => new SphereGeometry(0.021, 6, 4);
+/** Glaze run off a berry: a thin, uneven drop. */
+export const puddle = () =>
+  around(24, 4, (u, v) => {
+    const angle = u * Math.PI * 2;
+    const r =
+      (0.188 + 0.012 * Math.sin(angle * 3) + 0.008 * Math.sin(angle * 5)) *
+      Math.sqrt(1 - v * v);
+    return [Math.sin(angle) * r, v * 0.014, Math.cos(angle) * r];
+  });
 export const cube = (size: number) => new BoxGeometry(size, size, size);
+/** A cube of ripe fruit, with soft edges. */
+export const diced = (size: number) =>
+  new RoundedBoxGeometry(size, size, size, 2, size * 0.22);
 /** Mixes several colours by where a surface is. */
 export function blend(
   color: Color,

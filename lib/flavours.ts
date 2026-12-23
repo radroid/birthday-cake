@@ -1,70 +1,70 @@
 export interface Flavour {
   name: string;
-  /** Sponge, filling, sponge, edge: the drawn cake on phones without 3D. */
+  /** Left edge, light, middle and right edge of the drawn, flat cake. */
   drawn: [string, string, string, string];
 }
 const cheesecakes = {
   strawberries: {
     name: "Fresh strawberry",
-    drawn: ["#a8703c", "#fff3dc", "#fbe6c4", "#a8703c"],
+    drawn: ["#a8703c", "#e8bd86", "#cf9559", "#8f5a2c"],
   },
   confetti: {
     name: "Birthday confetti",
-    drawn: ["#ff9db4", "#fff4dd", "#7fd8e6", "#e9c9b4"],
+    drawn: ["#e9c9a8", "#fffaf0", "#ffe6d0", "#dba98c"],
   },
   "red-velvet": {
     name: "Red velvet",
-    drawn: ["#8a1420", "#fff6e6", "#a01b28", "#6d0d18"],
+    drawn: ["#8a1420", "#d0404b", "#a01b28", "#6d0d18"],
   },
   cookies: {
     name: "Cookies & cream",
-    drawn: ["#2d1712", "#e7ddd8", "#f7e3b4", "#2d1712"],
+    drawn: ["#2d1712", "#74493a", "#4a281d", "#21100c"],
   },
   lemon: {
     name: "Lemon meringue",
-    drawn: ["#c08a4c", "#fff2b8", "#ffe27a", "#c08a4c"],
+    drawn: ["#d9a03c", "#fff2a8", "#ffdf6a", "#c98a2c"],
   },
   caramel: {
     name: "Salted caramel",
-    drawn: ["#a4581c", "#f6ddb2", "#eec68a", "#a4581c"],
+    drawn: ["#a4581c", "#eec07c", "#c97a2e", "#8a4512"],
   },
   raspberry: {
-    name: "White chocolate raspberry",
-    drawn: ["#2f1a17", "#fff1df", "#f3a7b4", "#2f1a17"],
+    name: "Raspberry swirl",
+    drawn: ["#a3224a", "#ffd9e0", "#ee8ba4", "#8d1a3e"],
   },
   tuxedo: {
     name: "Tuxedo chocolate",
-    drawn: ["#2c120c", "#f3dfc6", "#8a5237", "#2c120c"],
+    drawn: ["#2c120c", "#7a4a38", "#4b2519", "#1f0b07"],
   },
   mango: {
     name: "Mango",
-    drawn: ["#c99557", "#fff3d6", "#ffc23d", "#c99557"],
+    drawn: ["#e08a12", "#ffe08a", "#ffbf3f", "#cf7408"],
   },
   classic: {
     name: "Classic New York",
-    drawn: ["#a8703c", "#fbe3ad", "#f6d592", "#a8703c"],
+    drawn: ["#b87f3c", "#ffe9b4", "#f0c777", "#a5692f"],
   },
 } satisfies Record<string, Flavour>;
 const layerCakes = {
   shortcake: {
     name: "Strawberry shortcake",
-    drawn: ["#f0d59c", "#ffffff", "#f0d59c", "#fff7dc"],
+    drawn: ["#eadbb8", "#fffdf6", "#fff4dc", "#d9c49a"],
   },
   truffle: {
     name: "Chocolate truffle",
-    drawn: ["#2a130d", "#f6ead6", "#8f5f41", "#2a130d"],
+    drawn: ["#2a130d", "#f7ebd2", "#6b4a38", "#1f0b07"],
   },
   "caramel-crunch": {
     name: "Caramel crunch",
-    drawn: ["#c79a6b", "#fdf3df", "#c79a6b", "#b5662a"],
+    drawn: ["#b98a5c", "#fff6e2", "#dcb88c", "#94541c"],
   },
   carrot: {
     name: "Carrot & walnut",
-    drawn: ["#7b4623", "#fff4dc", "#7b4623", "#dba45c"],
+    drawn: ["#b9783a", "#f7dcaa", "#dba45c", "#9c5f2a"],
   },
   "nutty-chocolate": {
     name: "Nutty chocolate",
-    drawn: ["#a9794a", "#6a3218", "#1f0d08", "#c49a5a"],
+    drawn: ["#7d5a30", "#d9bd85", "#ab8649", "#4a2a18"],
   },
 } satisfies Record<string, Flavour>;
 const partyCakes = {

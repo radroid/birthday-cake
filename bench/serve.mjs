@@ -12,8 +12,12 @@ const server = Bun.serve({
     "/save/:flavour": {
       async POST(request) {
         const { flavour } = request.params;
-        if (!/^[a-z-]+$/.test(flavour)) return new Response(null, { status: 400 });
-        await Bun.write(`${folder}${flavour}.webp`, await request.arrayBuffer());
+        if (!/^[a-z-]+$/.test(flavour))
+          return new Response(null, { status: 400 });
+        await Bun.write(
+          `${folder}${flavour}.webp`,
+          await request.arrayBuffer(),
+        );
         return new Response("saved");
       },
     },

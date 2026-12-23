@@ -34,9 +34,7 @@ export function dripping(options: {
     return {
       at,
       wide: (0.34 + random() * 0.19) / runs,
-      long: front
-        ? 0.04 + random() * 0.12
-        : long * (0.38 + random()),
+      long: front ? 0.04 + random() * 0.12 : long * (0.38 + random()),
     };
   });
   const length = (angle: number) => {
@@ -90,9 +88,7 @@ function dripCake(look: Look): Recipe {
         const [r, y] = wall(v);
         const comb = y < height - 0.12 ? 1 : 0;
         return [
-          r +
-            comb *
-              (0.011 * Math.sin(y * 47) + 0.006 * Math.sin(angle * 9)),
+          r + comb * (0.011 * Math.sin(y * 47) + 0.006 * Math.sin(angle * 9)),
           y,
         ];
       };
@@ -121,7 +117,12 @@ function dripCake(look: Look): Recipe {
         kit.matte({ color: look.drip, roughness: 0.6, envMapIntensity: 0.25 }),
         { columns: 60, rows: 2, cast: false },
       );
-      kit.inside(side, (knife) => {
+      // The icing on top is part of the slice as well.
+      const whole: Skin = (angle, v) => {
+        const [r, y] = side(angle, v);
+        return [r, y + 0.036 * Math.max(0, (y - height + 0.12) / 0.12)];
+      };
+      kit.inside(whole, (knife) => {
         const tiers = look.frosting.length > 1 ? look.frosting : undefined;
         knife.layer(0, height, "cream", look.filling);
         const tall = tiers ? 1.12 / tiers.length : 0.28;
@@ -132,8 +133,8 @@ function dripCake(look: Look): Recipe {
             "sponge",
             tiers?.[i] ?? look.sponge,
           );
-        knife.layer(height - 0.07, height, "cream", look.frosting.at(-1)!);
-        knife.wall(0.07, 0, height, "cream", look.frosting[0]);
+        knife.wall(0.06, 0, height, "cream", look.frosting[0]);
+        knife.layer(height - 0.035, height, "cream", look.drip, 0.004);
       });
 
       const cream = kit.matte({
@@ -144,7 +145,7 @@ function dripCake(look: Look): Recipe {
       kit.many(rosette(), cream, 10, (i, at) => {
         kit.set(at, kit.round(i, 10), 1.22, height + 0.02);
         at.rotation.y *= 3;
-        at.scale.setScalar(1.08);
+        at.scale.setScalar(1);
       });
       kit.many(rosette(22, 14), cream, 30, (i, at) => {
         kit.set(at, kit.round(i, 30), 1.5, 0.06);
@@ -188,11 +189,16 @@ function dripCake(look: Look): Recipe {
           },
         );
         if (cherry)
-          kit.many(cherryStem(), kit.matte({ color: "#6d7a2c" }), 10, (i, at) => {
-            onCream(i, at);
-            at.position.y += 0.07;
-            at.rotation.set(...spots[i]);
-          });
+          kit.many(
+            cherryStem(),
+            kit.matte({ color: "#6d7a2c" }),
+            10,
+            (i, at) => {
+              onCream(i, at);
+              at.position.y += 0.07;
+              at.rotation.set(...spots[i]);
+            },
+          );
       }
 
       const pressed = 190;
@@ -204,7 +210,9 @@ function dripCake(look: Look): Recipe {
           const angle = random() * Math.PI * 2;
           if (i < pressed) {
             const up = 0.16 + random() ** 2.2 * 0.34;
-            const front = Math.abs(((angle + Math.PI) % (Math.PI * 2)) - Math.PI);
+            const front = Math.abs(
+              ((angle + Math.PI) % (Math.PI * 2)) - Math.PI,
+            );
             // Keep the writing clear.
             kit.set(
               at,

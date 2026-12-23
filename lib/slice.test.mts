@@ -31,5 +31,9 @@ test("The slice comes from behind the name on the front", () => {
 test("Number candles stay on the cake", () => {
   for (const count of [2, 3])
     for (const { x, z } of arrange(count, true))
-      if (x) assert.ok(apart(Math.atan2(x, z), sliceMiddle(arrange(count, true))) > sliceHalf + 0.2);
+      if (x)
+        assert.ok(
+          apart(Math.atan2(x, z), sliceMiddle(arrange(count, true))) >
+            sliceHalf + 0.2,
+        );
 });

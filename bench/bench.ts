@@ -45,14 +45,17 @@ function shoot(flavour: Style, look: string, edge: number, clear = false) {
   const room = reflections(renderer);
   scene.environment = room.texture;
   scene.environmentIntensity = night ? 0.2 : 0.7;
-  const sun = new DirectionalLight(night ? "#b9a4ff" : "#fff5e6", night ? 0.4 : 3.1);
+  const sun = new DirectionalLight(
+    night ? "#b9a4ff" : "#fff5e6",
+    night ? 0.4 : 3.1,
+  );
   sun.position.set(-5, 11, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
-  scene.add(sun, new HemisphereLight("#e8f6ff", "#ffb9c4", night ? 0.3 : 1.9));
+  scene.add(sun, new HemisphereLight("#f2f6ff", "#ffe6cf", night ? 0.3 : 1.9));
   if (night) {
     const glow = new PointLight("#ff9a45", 15, 0, 1.7);
     glow.position.set(0, 2.4, 0.35);
@@ -73,13 +76,18 @@ function shoot(flavour: Style, look: string, edge: number, clear = false) {
     scene.add(slice);
     // Its cut face to the camera, its crust to the right.
     slice.rotation.y = Math.PI / 2 - middle + 0.62;
-    const out = new Vector3(0.8, 0, 0).applyAxisAngle(new Vector3(0, 1, 0), 0.62);
+    const out = new Vector3(0.8, 0, 0).applyAxisAngle(
+      new Vector3(0, 1, 0),
+      0.62,
+    );
     slice.position.set(-out.x, -lift, -out.z);
-    if (clear) slice.traverse((thing) => (thing.visible &&= thing.name !== "candle"));
+    if (clear)
+      slice.traverse((thing) => (thing.visible &&= thing.name !== "candle"));
     camera.position.set(0, 1.9, 5.4);
     camera.lookAt(0, 0.62, 0);
     if (clear) {
-      camera.fov = 23;
+      camera.lookAt(0, 0.84, 0);
+      camera.fov = 22.5;
       camera.updateProjectionMatrix();
     }
   } else {

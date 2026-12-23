@@ -108,7 +108,12 @@ export class Kit {
       material,
       cast,
     );
-    this.add(sheet(skin, from, to, few, rows, look), material, cast, this.slice);
+    this.add(
+      sheet(skin, from, to, few, rows, look),
+      material,
+      cast,
+      this.slice,
+    );
   }
   /** What the knife shows inside `outline`. */
   inside(outline: Skin, draw: (knife: Knife) => void) {
