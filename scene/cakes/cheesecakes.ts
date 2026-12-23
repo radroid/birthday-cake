@@ -9,6 +9,7 @@ import {
   diced,
   dot,
   pearl,
+  puddle,
   raspberry,
   rod,
   rosette,
@@ -27,6 +28,13 @@ const ivory = {
     colour: "#7a2230",
   } as const,
   dark = { on: "plaque", chocolate: "#3a180f", colour: "#fff0d8" } as const;
+/** Shine only from the wet surface, so the colour underneath stays strong. */
+const syrup = {
+  roughness: 1,
+  specularIntensity: 0,
+  clearcoatRoughness: 0.06,
+  envMapIntensity: 0.45,
+};
 const candy = [
   "#f2355b",
   "#ff9a1f",
@@ -41,7 +49,7 @@ interface Baked {
   dark: string;
   light: string;
 }
-const graham: Baked = { base: "#a5692f", dark: "#6e3d14", light: "#d59a55" },
+const graham: Baked = { base: "#946230", dark: "#5c3513", light: "#cc9a5e" },
   cocoa: Baked = { base: "#2e1712", dark: "#150806", light: "#59362a" },
   coconut: Baked = { base: "#cf9f60", dark: "#9a6429", light: "#f4dcae" };
 
@@ -189,12 +197,11 @@ const strawberries: Recipe = {
     );
     // Glaze that ran off the berries.
     kit.many(
-      pearl(),
-      kit.glossy({ color: "#8d0412", roughness: 0.15 }),
+      puddle(),
+      kit.glossy({ color: "#8d0412", ...syrup }),
       10 + inner,
       (i, at) => {
         if (!place(i, at)) return false;
-        at.scale.set(8.8, 0.8, 8.8);
       },
       false,
     );
@@ -565,16 +572,16 @@ const lemon: Recipe = {
       columns: 220,
       rows: 64,
       paint(color, { x, z, y }) {
-        const crest = rope(x, z) ** 5;
+        const crest = rope(x, z) ** 7;
         const flame =
           crest * (0.75 + 0.5 * uneven(x * 5, z * 5)) +
           0.25 * uneven(x * 24, z * 24);
         blend(
           color,
           [
-            [0.38, white],
-            [0.72, tan],
-            [1.12, burnt],
+            [0.3, white],
+            [0.6, tan],
+            [1, burnt],
           ],
           y < 0.84 ? 0 : flame,
         );
@@ -642,10 +649,8 @@ const caramel: Recipe = {
     );
     const sauce = kit.glossy({
       // Strong orange washes out to pink in daylight, so sauces start darker.
-      color: "#8a4a08",
-      roughness: 0.4,
-      clearcoatRoughness: 0.05,
-      envMapIntensity: 0.3,
+      color: "#86480a",
+      ...syrup,
     });
     kit.skin(
       dripping({
@@ -757,7 +762,7 @@ const whiteRaspberry: Recipe = {
     pipe(kit, { colour: "#fffdf8", y: top - 0.02, size: 0.74, beside: -0.165 });
     kit.many(
       raspberry(),
-      kit.glossy({ color: "#970a2b", roughness: 0.5, clearcoat: 0.4 }),
+      kit.glossy({ color: "#8f0727", ...syrup, clearcoat: 0.35 }),
       30 + 5,
       (i, at) => {
         if (i < 30) {
@@ -907,10 +912,8 @@ const mango: Recipe = {
         return [wall[0] + 0.004 * uneven(angle * 7, 3), wall[1]];
       },
       kit.glossy({
-        color: "#b27400",
-        roughness: 0.4,
-        clearcoatRoughness: 0.03,
-        envMapIntensity: 0.3,
+        color: "#d08300",
+        ...syrup,
       }),
       { columns: 120, rows: 24 },
     );
@@ -936,12 +939,11 @@ const mango: Recipe = {
     kit.many(
       diced(0.14),
       kit.glossy({
-        roughness: 0.3,
-        clearcoat: 0.7,
+        ...syrup,
+        clearcoat: 0.6,
         // Ripe mango glows a little, as light passes through it.
         emissive: "#ff9a00",
-        emissiveIntensity: 0.07,
-        envMapIntensity: 0.3,
+        emissiveIntensity: 0.06,
       }),
       heap,
       (i, at) => {
@@ -956,7 +958,7 @@ const mango: Recipe = {
         );
         at.rotation.set(random() * 0.3, random() * 3, random() * 0.3);
         at.scale.setScalar(0.85 + random() * 0.3);
-        return i % 3 ? "#b87a00" : "#c48a06";
+        return i % 3 ? "#d99400" : "#e8a60a";
       },
     );
     // Toasted coconut along the bottom.

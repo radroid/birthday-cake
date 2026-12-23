@@ -209,6 +209,15 @@ export function shaving() {
 export const rod = () => new CapsuleGeometry(0.014, 0.052, 2, 5);
 export const dot = () => new CylinderGeometry(0.036, 0.036, 0.012, 12);
 export const pearl = () => new SphereGeometry(0.021, 6, 4);
+/** Glaze run off a berry: a thin, uneven drop. */
+export const puddle = () =>
+  around(24, 4, (u, v) => {
+    const angle = u * Math.PI * 2;
+    const r =
+      (0.188 + 0.012 * Math.sin(angle * 3) + 0.008 * Math.sin(angle * 5)) *
+      Math.sqrt(1 - v * v);
+    return [Math.sin(angle) * r, v * 0.014, Math.cos(angle) * r];
+  });
 export const cube = (size: number) => new BoxGeometry(size, size, size);
 /** A cube of ripe fruit, with soft edges. */
 export const diced = (size: number) =>
