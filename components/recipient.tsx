@@ -55,7 +55,7 @@ function Gift({ cake }: { cake: CakeData }) {
 
   /** Puts every candle out, for anyone who cannot blow or swipe. */
   function putOut() {
-    if (live) return stage.current?.putOut();
+    if (stage.current) return stage.current.putOut();
     goFlat();
     const timing = revealTiming(
       count,
@@ -120,16 +120,21 @@ function Gift({ cake }: { cake: CakeData }) {
       <footer ref={bottom}>
         {phase === "lit" && (
           <Microphone
-            news={news}
+            message={news}
+            say={setNews}
             idle={
               live
                 ? "Swipe across the candles to blow. Drag the cake to turn it."
                 : "Make a wish and blow out the candles."
             }
             hear={(sound) => {
-              if (live) stage.current?.breathe(sound.strength);
-              else if (sound.sustained) putOut();
-              return !live && sound.sustained;
+              // The mic can outlive a switch between the scene and the drawing.
+              if (stage.current) stage.current.breathe(sound.strength);
+              else if (sound.sustained) {
+                putOut();
+                return true;
+              }
+              return false;
             }}
             putOut={putOut}
           />

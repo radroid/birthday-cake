@@ -32,6 +32,7 @@ import type { Style } from "../lib/cake-encoding";
 import { confetti, type Vector } from "../lib/confetti";
 import { gestureFor, gustFrom, type Grab } from "../lib/gesture";
 import { revealTiming } from "../lib/reveal";
+import { sharpnessFor } from "../lib/sharpness";
 import {
   arrange,
   blow,
@@ -182,15 +183,40 @@ export async function createStage(
   });
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
-  let sharpness = Math.min(window.devicePixelRatio || 1, 2);
+  const sharpest = Math.min(window.devicePixelRatio || 1, 2);
+  const tune = sharpnessFor(sharpest);
+  let sharpness = sharpest;
   renderer.setPixelRatio(sharpness);
   host.append(canvas);
+
+  let gone = false,
+    lost = 0;
+  let outAt: number | undefined,
+    announced = false;
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    if (gone) return;
+    lost = window.setTimeout(() => {
+      // The candles are already out, so the note must still come.
+      if (outAt !== undefined && !announced) {
+        announced = true;
+        options.onParty?.();
+      }
+      options.onLost?.();
+    }, 1500);
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    clearTimeout(lost);
+    mirror.dispose();
+    mirror = reflections(renderer);
+    scene.environment = mirror.texture;
+  });
 
   const scene = new Scene();
   const fog = new Fog("#2a0a22", 16, 60);
   scene.fog = fog;
   await breather();
-  const mirror = reflections(renderer);
+  let mirror = reflections(renderer);
   scene.environment = mirror.texture;
   const camera = new PerspectiveCamera(38, 1, 0.1, 260);
 
@@ -262,9 +288,7 @@ export async function createStage(
     breathTime = 0,
     idle = 0;
   let sweep: { started: number; delays: number[] } | undefined;
-  let outAt: number | undefined,
-    announced = false,
-    fired = 0;
+  let fired = 0;
   const smoking: { from: number; index: number }[] = [];
 
   function dress(next: Look) {
@@ -294,13 +318,15 @@ export async function createStage(
     height = 1,
     top = 0,
     bottom = 0,
-    shift = 0;
+    shift = 0,
+    resized = false;
   function resize() {
+    resized = false;
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
     renderer.setSize(width, height, false);
   }
-  const watcher = new ResizeObserver(resize);
+  const watcher = new ResizeObserver(() => (resized = true));
   watcher.observe(host);
   resize();
 
@@ -485,7 +511,7 @@ export async function createStage(
       idle = 0;
       send({ x: -2.3, z: 0.9, dx: 0.94, dz: -0.34, speed: 0.22 });
     }
-    if (!dragging) {
+    if (dragging !== "turn") {
       spinSpeed *= Math.exp(-(breath > 0 || sweep ? 0 : 1.7) * dt);
       if (
         !playable &&
@@ -502,7 +528,8 @@ export async function createStage(
       angle += (front - angle) * Math.min(1, dt * 2.6);
       spinSpeed *= 1 - Math.min(1, dt * 4);
     }
-    angle += spinSpeed * dt;
+    // While a finger holds the cake, only the finger turns it.
+    if (dragging !== "turn") angle += spinSpeed * dt;
     spinner.rotation.y = angle;
 
     gusts.forEach((gust) => (gust.age += dt));
@@ -629,17 +656,16 @@ export async function createStage(
       step(dt);
       left -= dt;
     }
+    slow += gap;
+    if (++frames >= 45) {
+      const next = tune((slow / frames) * 1000);
+      if (next !== sharpness) renderer.setPixelRatio((sharpness = next));
+      slow = frames = 0;
+    }
+    // Resizing clears the canvas, so it has to come right before drawing.
+    if (resized) resize();
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
-    slow += gap;
-    if (++frames < 45) return;
-    // Trade sharpness for smoothness on phones that cannot keep up.
-    if (slow / frames > 0.024 && sharpness > 1) {
-      sharpness = Math.max(1, sharpness * 0.8);
-      renderer.setPixelRatio(sharpness);
-      resize();
-    }
-    slow = frames = 0;
   }
   function run() {
     cancelAnimationFrame(frame);
@@ -666,8 +692,8 @@ export async function createStage(
     return height / (2 * far * Math.tan((camera.fov * Math.PI) / 360));
   };
   function down(event: PointerEvent) {
-    if (finger !== undefined || (event.button && event.pointerType === "mouse"))
-      return;
+    if (finger !== undefined && !event.isPrimary) return;
+    if (event.button && event.pointerType === "mouse") return;
     finger = event.pointerId;
     canvas.setPointerCapture(finger);
     const box = canvas.getBoundingClientRect();
@@ -684,6 +710,7 @@ export async function createStage(
     grip.position.z = trolley.position.z;
     grip.updateMatrixWorld();
     grab = !playable || caster.intersectObject(grip).length ? "cake" : "air";
+    if (grab === "cake") spinSpeed = 0;
     idle = 0;
   }
   function move(event: PointerEvent) {
@@ -708,9 +735,7 @@ export async function createStage(
     if (dragging !== "wind") return;
     if (blew) {
       // Fanning back the other way is a new swipe.
-      const back = dx * blew.dx + dy * blew.dz < 0;
-      if (!back && Math.hypot(dx, dy) < 260) return;
-      blew = null;
+      if (dx * blew.dx + dy * blew.dz < 0) blew = null;
       startX = event.clientX;
       startY = event.clientY;
       startTime = event.timeStamp;
@@ -744,12 +769,6 @@ export async function createStage(
   canvas.addEventListener("pointercancel", up);
   document.addEventListener("visibilitychange", run);
 
-  let lost = 0;
-  canvas.addEventListener("webglcontextlost", (event) => {
-    event.preventDefault();
-    lost = window.setTimeout(() => options.onLost?.(), 1500);
-  });
-  canvas.addEventListener("webglcontextrestored", () => clearTimeout(lost));
   run();
 
   return {
@@ -769,6 +788,7 @@ export async function createStage(
       };
     },
     dispose() {
+      gone = true;
       cancelAnimationFrame(frame);
       clearTimeout(lost);
       document.removeEventListener("visibilitychange", run);
@@ -782,6 +802,7 @@ export async function createStage(
         mesh.material.dispose();
       }
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     },
   };

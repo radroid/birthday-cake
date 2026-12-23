@@ -234,7 +234,8 @@ blockquote.long {
   font-weight: 500;
   line-height: 1.6;
 }
-blockquote:focus:not(:focus-visible) {
+/* Focus lands here only so screen readers start with the note. */
+blockquote:focus {
   outline: none;
 }
 .damaged {

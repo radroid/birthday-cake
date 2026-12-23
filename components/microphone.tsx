@@ -3,25 +3,26 @@ import { breath } from "../lib/breath";
 type Sound = ReturnType<ReturnType<typeof breath>>;
 export function Microphone({
   idle,
-  news,
+  message,
+  say,
   hear,
   putOut,
 }: {
   idle: string;
-  /** What just happened to the candles; it replaces the instructions. */
-  news: string;
+  /** The latest news about the candles or the mic, instead of `idle`. */
+  message: string;
+  say: (message: string) => void;
   /** Called for every sound level. Returns true when the mic can stop. */
   hear: (sound: Sound) => boolean;
   putOut: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const [hint, setHint] = useState("");
   const stop = useRef(() => {});
   useEffect(() => {
     function reset() {
       stop.current();
       setBusy(false);
-      setHint("");
+      say("");
     }
     window.addEventListener("pagehide", reset);
     document.addEventListener("visibilitychange", reset);
@@ -30,7 +31,7 @@ export function Microphone({
       window.removeEventListener("pagehide", reset);
       document.removeEventListener("visibilitychange", reset);
     };
-  }, []);
+  }, [say]);
   async function listen() {
     let closed = false,
       frame = 0,
@@ -52,10 +53,10 @@ export function Microphone({
       if (closed) return;
       end();
       setBusy(false);
-      setHint("The mic is off. Swipe instead, or let us put them out.");
+      say("The mic is off. Swipe instead, or let us put them out.");
     }
     setBusy(true);
-    setHint("Waiting for microphone permission…");
+    say("Waiting for microphone permission…");
     timer = window.setTimeout(fail, 25000);
     try {
       const ctx = (context = new AudioContext());
@@ -77,14 +78,14 @@ export function Microphone({
       const samples = new Float32Array(meter.fftSize);
       const detect = breath(),
         start = performance.now();
-      setHint("Listening to the room…");
+      say("Listening to the room…");
       let prompted = false;
       function sample() {
         meter.getFloatTimeDomainData(samples);
         const elapsed = performance.now() - start;
         if (!prompted && elapsed >= 600) {
           prompted = true;
-          setHint("Blow gently into your mic!");
+          say("Blow gently into your mic!");
         }
         const sound = detect(
           elapsed,
@@ -105,14 +106,14 @@ export function Microphone({
 
   return (
     <>
-      <p role="status">{news || hint || idle}</p>
+      <p role="status">{message || idle}</p>
       <button
         onClick={
           busy
             ? () => {
                 stop.current();
                 setBusy(false);
-                setHint("");
+                say("");
               }
             : listen
         }
