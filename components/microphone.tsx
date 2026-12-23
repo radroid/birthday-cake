@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { breath } from "../lib/breath";
-export function Microphone({ finish }: { finish: () => void }) {
+type Sound = ReturnType<ReturnType<typeof breath>>;
+export function Microphone({
+  idle,
+  news,
+  hear,
+  putOut,
+}: {
+  idle: string;
+  /** What just happened to the candles; it replaces the instructions. */
+  news: string;
+  /** Called for every sound level. Returns true when the mic can stop. */
+  hear: (sound: Sound) => boolean;
+  putOut: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState("");
   const stop = useRef(() => {});
@@ -33,12 +46,13 @@ export function Microphone({ finish }: { finish: () => void }) {
       cancelAnimationFrame(frame);
       release(stream);
       if (context) void context.close().catch(() => {});
+      hear({ strength: 0, sustained: false });
     });
     function fail() {
       if (closed) return;
       end();
       setBusy(false);
-      setHint("Try the mic again or tap to blow out the candles.");
+      setHint("The mic is off. Swipe instead, or let us put them out.");
     }
     setBusy(true);
     setHint("Waiting for microphone permission…");
@@ -70,17 +84,18 @@ export function Microphone({ finish }: { finish: () => void }) {
         const elapsed = performance.now() - start;
         if (!prompted && elapsed >= 600) {
           prompted = true;
-          setHint("Blow gently into your microphone!");
+          setHint("Blow gently into your mic!");
         }
-        if (
-          detect(
-            elapsed,
-            Math.sqrt(samples.reduce((v, x) => v + x * x, 0) / samples.length),
-          )
-        ) {
-          end();
-          finish();
-        } else frame = requestAnimationFrame(sample);
+        const sound = detect(
+          elapsed,
+          Math.sqrt(samples.reduce((v, x) => v + x * x, 0) / samples.length),
+        );
+        if (sound.sustained) {
+          clearTimeout(timer);
+          timer = window.setTimeout(fail, 25000);
+        }
+        if (hear(sound)) end();
+        else frame = requestAnimationFrame(sample);
       }
       sample();
     } catch {
@@ -90,7 +105,7 @@ export function Microphone({ finish }: { finish: () => void }) {
 
   return (
     <>
-      <p role="status">{hint || "Use your mic to blow out the candles."}</p>
+      <p role="status">{news || hint || idle}</p>
       <button
         onClick={
           busy
@@ -102,16 +117,16 @@ export function Microphone({ finish }: { finish: () => void }) {
             : listen
         }
       >
-        {busy ? "Turn off microphone" : "Use microphone to blow"}
+        {busy ? "Turn off microphone" : "Blow with your mic"}
       </button>
       <button
         className="plain"
         onClick={() => {
           stop.current();
-          finish();
+          putOut();
         }}
       >
-        Tap to blow out the candles
+        Put them out for me
       </button>
       <small>Sound is never recorded or sent.</small>
     </>
