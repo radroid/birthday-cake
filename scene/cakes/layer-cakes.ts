@@ -27,7 +27,11 @@ import {
 } from "../pantry";
 import { along, drawing, drum, uneven, type Skin } from "../shapes";
 
-const ivory = { on: "plaque", chocolate: "#f8e8cc", colour: "#7a2230" } as const,
+const ivory = {
+    on: "plaque",
+    chocolate: "#f8e8cc",
+    colour: "#7a2230",
+  } as const,
   dark = { on: "plaque", chocolate: "#3a180f", colour: "#fff0d8" } as const;
 /** `kit.inside` follows its outline this finely, so these skins meet it. */
 const cutSteps = 48;
@@ -142,7 +146,11 @@ const shortcake: Recipe = {
       const [r, y] = wall(v);
       return y < top - 0.1
         ? [r + 0.012 * uneven(angle * 9, y * 8), y]
-        : [r, y + 0.012 * uneven(Math.sin(angle) * r * 5, Math.cos(angle) * r * 5)];
+        : [
+            r,
+            y +
+              0.012 * uneven(Math.sin(angle) * r * 5, Math.cos(angle) * r * 5),
+          ];
     };
     kit.skin(coat, kit.matte({ color: cream, roughness: 0.55 }), {
       rows: cutSteps,
@@ -229,17 +237,26 @@ const shortcake: Recipe = {
         // The slice gets its share of the tight rolls, laid along it.
         const own = rolls > 1 && i < 3;
         const angle = own ? kit.middle : random() * Math.PI * 2;
-        const r = own ? [0.46, 0.95, 0.44][i] : 0.06 + Math.sqrt(random()) * 0.84;
+        const r = own
+          ? [0.46, 0.95, 0.44][i]
+          : 0.06 + Math.sqrt(random()) * 0.84;
         const level = random();
-        kit.set(at, angle, r, top + 0.07 + (own ? i * 0.07 : level * 0.42 * (1.15 - r)));
+        kit.set(
+          at,
+          angle,
+          r,
+          top + 0.07 + (own ? i * 0.07 : level * 0.42 * (1.15 - r)),
+        );
         at.rotation.set(
           Math.PI / 2 + (random() - 0.5) * (own ? 0.2 : 0.7),
           own ? angle : random() * 6,
           random() * 6,
         );
         at.scale.setScalar(own ? 0.68 : 0.75 + random() * 0.4);
-        if (!kit.free(at.position.x, at.position.z, long * (own ? 0.26 : 0.36))) return false;
-        if (!own && overhangs(kit, at.position, radius + long / 2)) return false;
+        if (!kit.free(at.position.x, at.position.z, long * (own ? 0.26 : 0.36)))
+          return false;
+        if (!own && overhangs(kit, at.position, radius + long / 2))
+          return false;
         return pick(["#fff6da", "#fdefc4", "#fffaea"], i);
       });
     heap(1.35, 0.11, 0.52, 80);
@@ -519,7 +536,11 @@ const caramelCrunch: Recipe = {
     const path = flat.map(([x, z]) => {
       const far = Math.hypot(x, z),
         [r, y] = surface(Math.min(1, far / long));
-      return new Vector3((x / far) * (r - 0.004), y - 0.004, (z / far) * (r - 0.004));
+      return new Vector3(
+        (x / far) * (r - 0.004),
+        y - 0.004,
+        (z / far) * (r - 0.004),
+      );
     });
     bead(kit, path, 0.046, looks.sauce);
     return dark;
@@ -548,7 +569,12 @@ const carrot: Recipe = {
         1.488 + 0.014 * uneven(angle * 24, v * 18),
         0.004 + v * (top - 0.09 + 0.02 * uneven(angle * 20, 1)),
       ],
-      kit.matte({ map: strands, bumpMap: strands, bumpScale: 4, roughness: 0.9 }),
+      kit.matte({
+        map: strands,
+        bumpMap: strands,
+        bumpScale: 4,
+        roughness: 0.9,
+      }),
       { columns: 180, rows: 14 },
     );
     kit.inside(coat, (knife) => {
@@ -574,7 +600,12 @@ const carrot: Recipe = {
       kit.matte({ roughness: 0.8, side: DoubleSide }),
       1500,
       (i, at) => {
-        kit.set(at, random() * Math.PI * 2, 1.49, 0.02 + random() * (top - 0.06));
+        kit.set(
+          at,
+          random() * Math.PI * 2,
+          1.49,
+          0.02 + random() * (top - 0.06),
+        );
         at.rotation.x = random() * 6;
         at.rotation.z = random() * 6;
         at.scale.set(0.42, 0.7 + random() * 0.9, 0.42);
@@ -595,7 +626,8 @@ const carrot: Recipe = {
       const angle = (i / 400) * Math.PI * 2;
       const x = Math.sin(angle),
         z = Math.cos(angle);
-      const r = 1.33 + 0.05 * uneven(x * 6, z * 6) + 0.025 * uneven(x * 15, z * 15);
+      const r =
+        1.33 + 0.05 * uneven(x * 6, z * 6) + 0.025 * uneven(x * 15, z * 15);
       // It rides over the fat start of each shell and dips before the next.
       const ride = 0.135 + 0.016 * Math.cos(angle * 30 + 0.7);
       const over = 1 - Math.min(1, Math.abs(r - 1.34) / 0.17) ** 2;
@@ -628,7 +660,12 @@ const carrot: Recipe = {
       20,
       (i, at) => {
         const side = i % 2 ? 1 : -1;
-        kit.set(at, kit.round(Math.floor(i / 2), 10) + side * 0.03, 1.17, top + 0.03);
+        kit.set(
+          at,
+          kit.round(Math.floor(i / 2), 10) + side * 0.03,
+          1.17,
+          top + 0.03,
+        );
         at.rotation.y += side * 0.9;
         at.scale.setScalar(1.25);
       },
@@ -743,17 +780,12 @@ const nuttyChocolate: Recipe = {
         !overhangs(kit, at.position, size * 0.4)
       );
     };
-    kit.many(
-      nut(),
-      kit.matte({ roughness: 0.6 }),
-      330,
-      (i, at) => {
-        if (!heap(at, 0.05)) return false;
-        at.rotation.set(random() * 3, random() * 3, 0);
-        at.scale.multiply(new Vector3(1, 1, 0.8 + random() * 0.5));
-        return pick(["#96652f", "#dcbd7c", "#6b4220", "#cfab66", "#b98c4f"], i);
-      },
-    );
+    kit.many(nut(), kit.matte({ roughness: 0.6 }), 330, (i, at) => {
+      if (!heap(at, 0.05)) return false;
+      at.rotation.set(random() * 3, random() * 3, 0);
+      at.scale.multiply(new Vector3(1, 1, 0.8 + random() * 0.5));
+      return pick(["#96652f", "#dcbd7c", "#6b4220", "#cfab66", "#b98c4f"], i);
+    });
     kit.many(sliver(), kit.matte({ roughness: 0.5 }), 330, (i, at) => {
       if (!heap(at, 0.09)) return false;
       at.rotation.set(Math.PI / 2 + (random() - 0.5) * 0.9, random() * 6, 0);
@@ -766,7 +798,11 @@ const nuttyChocolate: Recipe = {
       50,
       (_, at) => {
         if (!heap(at, 0.075)) return false;
-        at.rotation.set(Math.PI / 2 + (random() - 0.5), random() * 6, random() * 6);
+        at.rotation.set(
+          Math.PI / 2 + (random() - 0.5),
+          random() * 6,
+          random() * 6,
+        );
       },
     );
     return ivory;

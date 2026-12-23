@@ -253,7 +253,8 @@ export function dollop(look: {
     // Round ribs with a sharp crease between them.
     const rib = 0.76 + 0.24 * Math.abs(Math.cos((angle * ridges) / 2));
     const foot = v ? 1 : 0.86;
-    const r = (wide / 2) * (1 - v ** full) ** (full > 1 ? 0.6 : 1.4) * rib * foot;
+    const r =
+      (wide / 2) * (1 - v ** full) ** (full > 1 ? 0.6 : 1.4) * rib * foot;
     const turned = angle + v * twist;
     const bend = tall * 0.12 * v ** 4;
     return [Math.sin(turned) * r + bend, v * tall, Math.cos(turned) * r];
@@ -268,7 +269,12 @@ export function scroll(turns: number, radius: number, length: number) {
       angle = u * turns * Math.PI * 2,
       r = radius * (0.62 + 0.38 * u);
     const torn = 1 + 0.12 * Math.sin(angle * 1.7 + spot.getY(i) * 9);
-    spot.setXYZ(i, Math.sin(angle) * r, spot.getY(i) * torn, Math.cos(angle) * r);
+    spot.setXYZ(
+      i,
+      Math.sin(angle) * r,
+      spot.getY(i) * torn,
+      Math.cos(angle) * r,
+    );
   }
   sheet.computeVertexNormals();
   return sheet;
@@ -346,7 +352,11 @@ export function shell() {
   return around(35, 10, (u, v) => {
     const angle = u * Math.PI * 2;
     const rib = 0.8 + 0.2 * Math.abs(Math.cos(angle * 3.5));
-    const r = 0.1 * Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.14)) ** 0.7 * rib * Math.min(1, v * 9);
+    const r =
+      0.1 *
+      Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.14)) ** 0.7 *
+      rib *
+      Math.min(1, v * 9);
     const fat = 1 - v * 0.45;
     return [
       v * 0.34 - 0.15,
