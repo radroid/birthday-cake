@@ -44,6 +44,7 @@ import { bakeCake, type CakeModel } from "./cake";
 import { buildParty, partyColours, partyEnd } from "./party";
 import { reflections } from "./reflections";
 import { drawing, lathe, painted } from "./shapes";
+import { distance, servedCake, servedMiddle } from "./framing";
 import { clamp, dish, reach, serve, smooth } from "./serving";
 import { cakeHeight, plateTop, tableDeep, tableTop, tableWide } from "./size";
 
@@ -293,9 +294,20 @@ export async function createStage(
     idle = 0;
   /** How far the slice is on its way: 0 in the cake, 1 on the little plate. */
   let served = options.open ? 1 : 0;
+  /** Which way the cut faced when the slice set off. */
+  let leftFrom: number | undefined;
   let sweep: { started: number; delays: number[] } | undefined;
   let fired = 0;
   const smoking: { from: number; index: number }[] = [];
+
+  /**
+   * Cakes to throw away once the next one has been drawn. Until then they keep
+   * alive the shaders that both of them use.
+   */
+  const eaten: CakeModel[] = [];
+  function clearTable() {
+    for (const old of eaten.splice(0)) old.dispose();
+  }
 
   function dress(next: Look) {
     const name = next.name.trim();
@@ -308,7 +320,11 @@ export async function createStage(
     if (cake && name !== look.name.trim()) faceUntil = clock + 4;
     look = next;
     if (rebuilt) {
-      const old = cake;
+      if (cake) {
+        cake.group.removeFromParent();
+        cake.slice.removeFromParent();
+        eaten.push(cake);
+      }
       candles = arrange(next.count, Boolean(next.digits));
       fires = light(candles.length);
       const { flavour, digits } = next;
@@ -316,8 +332,6 @@ export async function createStage(
       spinner.add(cake.group);
       trolley.add(cake.slice);
       cake.part(served > 0);
-      // Last, so both cakes can share what the phone already prepared.
-      old?.dispose();
     }
     cake?.write(name || "Happy birthday", family);
     party.write(name, family);
@@ -360,20 +374,23 @@ export async function createStage(
     const lens = 34 + 24 * journey;
     // Fit the cake into the part of the screen the page leaves free.
     const slope = Math.tan((lens * Math.PI) / 360);
-    const seenWide = 4.7 + 3.5 * journey + (options.open ? 1 : 0),
-      seenTall = 4.3 + 3.6 * journey + (options.open ? 0.35 : 0);
-    const far = Math.max(
-      seenWide / (2 * slope * (width / height)),
-      seenTall / (2 * slope * (gap / height)),
-    );
+    const wide = slope * (width / height),
+      tall = slope * (gap / height);
     const pitch = 0.42 - 0.24 * journey;
-    const middle = plateTop + 0.72 + 0.95 * journey;
+    const side = options.open ? servedMiddle.x : 0,
+      middle = options.open ? servedMiddle.y : plateTop + 0.72 + 0.95 * journey;
+    const far = options.open
+      ? 1.04 * distance(servedCake, servedMiddle, pitch, wide, tall)
+      : Math.max(
+          (4.7 + 3.5 * journey) / (2 * wide),
+          (4.3 + 3.6 * journey) / (2 * tall),
+        );
     const z = trolley.position.z;
-    target.set(0, middle, z);
+    target.set(side, middle, z);
     const drift = still ? 0 : Math.sin(clock * 0.35) * 0.12;
     const swoop = Math.sin(journey * Math.PI);
     eye.set(
-      drift + swoop * 1.1,
+      side + drift + swoop * 1.1,
       middle + Math.sin(pitch) * far - swoop * 0.5,
       z + Math.cos(pitch) * far,
     );
@@ -410,7 +427,7 @@ export async function createStage(
   /** Puts the slice where it has got to. */
   function placeSlice() {
     const { slice, middle, lift } = cake!;
-    const { x, y, z, crust } = serve(served, angle + middle, lift);
+    const { x, y, z, crust } = serve(served, angle + middle, lift, leftFrom);
     slice.rotation.y = crust - middle;
     slice.position.set(
       x - Math.sin(crust) * reach,
@@ -559,7 +576,10 @@ export async function createStage(
     if (dragging !== "turn") angle += spinSpeed * dt;
     spinner.rotation.y = angle;
     if (since > flight + 0.5 && served < 1) {
-      if (!served) cake!.part(true);
+      if (!served) {
+        cake!.part(true);
+        leftFrom = angle + cake!.middle;
+      }
       served = still ? 1 : Math.min(1, served + dt / serving);
     }
     placeSlice();
@@ -664,10 +684,12 @@ export async function createStage(
     thing.frustumCulled = false;
     culled.push(thing);
   });
+  cake!.part(true);
   await breather();
   await renderer.compileAsync(scene, camera);
   renderer.setSize(8, 8, false);
   renderer.render(scene, camera);
+  cake!.part(served > 0);
   culled.forEach((thing) => (thing.frustumCulled = true));
   resize();
   clock = 0;
@@ -697,6 +719,7 @@ export async function createStage(
     if (resized) resize();
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+    clearTable();
   }
   function run() {
     cancelAnimationFrame(frame);
@@ -824,6 +847,7 @@ export async function createStage(
       clearTimeout(lost);
       document.removeEventListener("visibilitychange", run);
       watcher.disconnect();
+      clearTable();
       cake?.dispose();
       party.dispose();
       cloth.dispose();

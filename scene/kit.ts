@@ -17,7 +17,7 @@ import {
 import { sliceHalf } from "../lib/slice";
 import type { Candle } from "../lib/wind";
 import { cutFace, type Knife } from "./knife";
-import { dice, sheet, type Skin, type Spot } from "./shapes";
+import { closed, dice, sheet, type Skin, type Spot } from "./shapes";
 import { cakeRadius } from "./size";
 
 /** How the birthday name is written on this cake. */
@@ -103,17 +103,18 @@ export class Kit {
     const from = this.middle - sliceHalf,
       to = this.middle + sliceHalf;
     const few = Math.ceil(columns / 10);
-    this.add(
-      sheet(skin, to, from + Math.PI * 2, columns - few, rows, look),
-      material,
-      cast,
-    );
-    this.add(
-      sheet(skin, from, to, few, rows, look),
-      material,
-      cast,
-      this.slice,
-    );
+    const whole = closed(skin, from);
+    const body = sheet(
+        whole,
+        to,
+        from + Math.PI * 2,
+        columns - few,
+        rows,
+        look,
+      ),
+      slice = sheet(whole, from, to, few, rows, look);
+    this.add(body, material, cast).name = "skin";
+    this.add(slice, material, cast, this.slice).name = "skin";
   }
   /** What the knife shows inside `outline`. */
   inside(outline: Skin, draw: (knife: Knife) => void) {

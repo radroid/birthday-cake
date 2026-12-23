@@ -9,6 +9,17 @@ import { flavours, menu, type Style } from "../lib/flavours";
 import { Cake } from "./cake";
 import { useStage } from "./use-stage";
 
+/** Slides the menu to the chosen cake, for somebody who comes back to edit. */
+function showPicked(menu: HTMLDivElement | null) {
+  const card = menu?.querySelector(":checked")?.closest("label");
+  if (!menu || !card) return;
+  const gutter = parseFloat(getComputedStyle(menu).scrollPaddingLeft) || 0;
+  menu.scrollLeft +=
+    card.getBoundingClientRect().left -
+    menu.getBoundingClientRect().left -
+    gutter;
+}
+
 export function Creator() {
   const [name, setName] = useState(""),
     [message, setMessage] = useState(""),
@@ -24,7 +35,7 @@ export function Creator() {
   useEffect(() => {
     // On a phone the page's rounded top covers the foot of the scene.
     if (mode === "live" && !matchMedia("(min-width: 860px)").matches)
-      stage.current?.frame(0, 44);
+      stage.current?.frame(0, 30);
   }, [mode, stage]);
   const over = name.length > nameLimit || message.length > noteLimit;
   async function share(copy: boolean) {
@@ -99,7 +110,7 @@ export function Creator() {
           >
             <fieldset>
               <legend>Pick a cake</legend>
-              <div className="menu">
+              <div className="menu" ref={showPicked}>
                 {menu.map(({ title, cakes }) => (
                   <div key={title} role="group" aria-label={title}>
                     <span>{title}</span>

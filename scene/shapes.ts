@@ -208,6 +208,22 @@ export interface Spot {
   y: number;
   z: number;
 }
+/**
+ * Rough skins do not come round to where they began. This eases the last of
+ * the way round into the start, so both sides of a cut at `from` meet.
+ */
+export function closed(skin: Skin, from: number): Skin {
+  const ease = 0.5,
+    round = Math.PI * 2;
+  return (angle, v) => {
+    const near = Math.min(1, (angle - from - round) / ease + 1);
+    if (near <= 0) return skin(angle, v);
+    const t = near * near * (3 - 2 * near);
+    const [r, y] = skin(angle, v),
+      [startR, startY] = skin(angle - round, v);
+    return [r + (startR - r) * t, y + (startY - y) * t];
+  };
+}
 /** Part of a skin. Its edges shade as if the rest were still there. */
 export function sheet(
   skin: Skin,
