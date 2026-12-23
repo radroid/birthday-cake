@@ -13,7 +13,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { around, dice, drawing, lathe, painted } from "./shapes";
+import { around, dice, drawing, lathe, painted, uneven } from "./shapes";
 
 /** Piped cream: one ridged rope coiled up to a peak, about 0.42 wide. */
 export function rosette(steps = 72, sides = 21) {
@@ -261,7 +261,7 @@ export function strawberryHalf() {
     const r =
       0.15 *
       Math.pow(Math.sin(Math.min(1, v * 2.2 + 0.4) * (Math.PI / 2)), 0.8) *
-      Math.pow(Math.max(0, 1 - Math.pow(v, 1.7)), 0.8);
+      Math.pow(Math.max(0, 1 - Math.pow(v, 1.9)), 0.75);
     return [Math.sin(angle) * r, v * 0.36, Math.max(0, Math.cos(angle)) * r];
   });
   const spot = berry.getAttribute("position"),
@@ -277,14 +277,22 @@ export function strawberryHalf() {
 export function strawberryHalfSkin() {
   return drawing(512, 256, (pen) => {
     pen.drawImage(strawberrySkin().image as HTMLCanvasElement, 0, 0);
-    const flesh = pen.createLinearGradient(256, 0, 512, 0);
-    flesh.addColorStop(0, "#c70a1e");
-    flesh.addColorStop(0.2, "#ee5a4e");
-    flesh.addColorStop(0.5, "#ffd9c4");
-    flesh.addColorStop(0.8, "#ee5a4e");
-    flesh.addColorStop(1, "#c70a1e");
-    pen.fillStyle = flesh;
+    pen.fillStyle = "#d3202c";
     pen.fillRect(256, 0, 256, 256);
+    // Paler towards the core, with fine veins out to the skin.
+    pen.translate(384, 176);
+    const random = dice(5);
+    for (let i = 0; i < 260; i++) {
+      const angle = random() * Math.PI * 2,
+        far = 0.55 + random() * 0.4;
+      pen.strokeStyle = i % 3 ? "#ee7468" : "#ffd8cb";
+      pen.globalAlpha = 0.35;
+      pen.lineWidth = 2 + random() * 3;
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.lineTo(Math.cos(angle) * 92 * far, Math.sin(angle) * 130 * far - 18);
+      pen.stroke();
+    }
   });
 }
 /** A piped carrot lying down, 0.36 long, its tip towards -z. */
@@ -306,7 +314,7 @@ export function pipedLeaf() {
     const angle = -u * Math.PI * 2;
     const wide = 0.062 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.1)) ** 0.7;
     const x = Math.sin(angle) * wide;
-    const ruffle = 0.016 * Math.sin(v * 26);
+    const ruffle = 0.009 * Math.sin(v * 19);
     return [
       x,
       0.03 + Math.abs(x) * 0.5 + ruffle + Math.cos(angle) * 0.02 + v * 0.03,
@@ -319,7 +327,7 @@ export function shell() {
   return around(35, 10, (u, v) => {
     const angle = u * Math.PI * 2;
     const rib = 0.8 + 0.2 * Math.abs(Math.cos(angle * 3.5));
-    const r = 0.1 * Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.14)) ** 0.7 * rib;
+    const r = 0.1 * Math.sin(Math.PI * Math.min(1, v * 0.86 + 0.14)) ** 0.7 * rib * Math.min(1, v * 9);
     const fat = 1 - v * 0.45;
     return [
       v * 0.34 - 0.15,
@@ -358,3 +366,17 @@ export function coconut() {
 }
 /** A sliver of blanched almond. */
 export const sliver = () => new CapsuleGeometry(0.021, 0.115, 2, 6);
+/** A chopped piece of nut, about 0.12 across. */
+export function nut() {
+  const piece = new SphereGeometry(0.06, 7, 4);
+  const spot = piece.getAttribute("position");
+  for (let i = 0; i < spot.count; i++) {
+    const x = spot.getX(i),
+      y = spot.getY(i),
+      z = spot.getZ(i);
+    const chipped = 1 + 0.28 * uneven(x * 22, y * 22, z * 22);
+    spot.setXYZ(i, x * chipped, y * chipped * 0.7, z * chipped);
+  }
+  piece.computeVertexNormals();
+  return piece;
+}
