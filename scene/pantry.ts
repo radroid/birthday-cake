@@ -387,13 +387,13 @@ export function coconut() {
 export const sliver = () => new CapsuleGeometry(0.021, 0.115, 2, 6);
 /** A chopped piece of nut, about 0.12 across. */
 export function nut() {
-  const piece = new SphereGeometry(0.06, 7, 4);
+  const piece = new SphereGeometry(0.06, 8, 5);
   const spot = piece.getAttribute("position");
   for (let i = 0; i < spot.count; i++) {
     const x = spot.getX(i),
       y = spot.getY(i),
       z = spot.getZ(i);
-    const chipped = 1 + 0.28 * uneven(x * 22, y * 22, z * 22);
+    const chipped = 1 + 0.2 * uneven(x * 22, y * 22, z * 22);
     spot.setXYZ(i, x * chipped, y * chipped * 0.7, z * chipped);
   }
   piece.computeVertexNormals();
