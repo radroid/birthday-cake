@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { cakeFromPath, candleLimit, type CakeData } from "../lib/cake-encoding";
+import {
+  cakeFromPath,
+  candleLimit,
+  isNewerLink,
+  type CakeData,
+} from "../lib/cake-encoding";
 import { revealTiming } from "../lib/reveal";
 import { Cake } from "./cake";
 import { Microphone } from "./microphone";
@@ -8,6 +13,14 @@ import { useStage } from "./use-stage";
 export function Recipient({ path }: { path: string }) {
   const cake = cakeFromPath(path);
   if (cake) return <Gift cake={cake} />;
+  if (isNewerLink(path))
+    return (
+      <div className="damaged">
+        <h1>Reload to open this cake</h1>
+        <p>It was made with a newer version of this page.</p>
+        <button onClick={() => location.reload()}>Reload</button>
+      </div>
+    );
   return (
     <div className="damaged">
       <h1>This cake link is damaged</h1>
