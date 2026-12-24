@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   candleLimit,
+  clean,
   generateCakeUrl,
   nameLimit,
   noteLimit,
@@ -20,13 +21,18 @@ function showPicked(menu: HTMLDivElement | null) {
     gutter;
 }
 
+/** Previews come and go, so their links must not reach anyone who keeps them. */
+const preview = () => location.hostname.startsWith("preview-");
+
 export function Creator() {
-  const [name, setName] = useState(""),
-    [message, setMessage] = useState(""),
+  const [typedName, setName] = useState(""),
+    [typedMessage, setMessage] = useState(""),
     [style, setStyle] = useState<Style>("strawberries"),
     [age, setAge] = useState(5);
   const [url, setUrl] = useState(""),
     [status, setStatus] = useState("");
+  const name = clean(typedName),
+    message = clean(typedMessage);
   const manual = useRef<HTMLInputElement>(null);
   const { host, stage, mode } = useStage(
     { flavour: style, count: age, name: name.slice(0, nameLimit) },
@@ -65,6 +71,12 @@ export function Creator() {
       </div>
       <main>
         <h1>{url ? "Ready to send!" : "Make a birthday cake"}</h1>
+        {preview() && (
+          <p className="testing">
+            Test links only. This is a preview, so don’t send its cakes to
+            anyone.
+          </p>
+        )}
         {url ? (
           <>
             <p>
@@ -150,7 +162,7 @@ export function Creator() {
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="Who’s it for?"
-                value={name}
+                value={typedName}
                 onChange={(e) => setName(e.target.value)}
                 aria-invalid={name.length > nameLimit}
               />
@@ -163,7 +175,7 @@ export function Creator() {
               <textarea
                 dir="auto"
                 placeholder="Revealed when the candles go out…"
-                value={message}
+                value={typedMessage}
                 onChange={(e) => setMessage(e.target.value)}
                 aria-invalid={message.length > noteLimit}
               />
