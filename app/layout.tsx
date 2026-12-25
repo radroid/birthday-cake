@@ -27,10 +27,24 @@ export const metadata = {
   },
 };
 export const viewport = { themeColor: "#2a0a22", viewportFit: "cover" };
+/**
+ * While an update goes out, a page can be handed scripts from another version
+ * and never start. This reloads it, but only once.
+ */
+const recover = `addEventListener("load", function () {
+  setTimeout(function () {
+    var visit = performance.getEntriesByType("navigation")[0];
+    if (document.querySelector(".waiting") && visit && visit.type !== "reload")
+      location.reload();
+  }, 2000);
+});`;
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={display.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <script dangerouslySetInnerHTML={{ __html: recover }} />
+      </body>
     </html>
   );
 }
