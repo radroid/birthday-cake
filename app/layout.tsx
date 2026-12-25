@@ -21,7 +21,7 @@ export const metadata = {
         url: (process.env.SITE_ORIGIN || "") + "/cake.jpg",
         width: 1200,
         height: 630,
-        alt: "A chocolate birthday cake with glowing candles",
+        alt: "A strawberry birthday cheesecake with glowing candles",
       },
     ],
   },

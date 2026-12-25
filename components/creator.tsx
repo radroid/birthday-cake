@@ -1,15 +1,25 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   candleLimit,
   clean,
   generateCakeUrl,
   nameLimit,
   noteLimit,
-  styles,
-  type Style,
 } from "../lib/cake-encoding";
+import { flavours, menu, type Style } from "../lib/flavours";
 import { Cake } from "./cake";
 import { useStage } from "./use-stage";
+
+/** Slides the menu to the chosen cake, for somebody who comes back to edit. */
+function showPicked(menu: HTMLDivElement | null) {
+  const card = menu?.querySelector(":checked")?.closest("label");
+  if (!menu || !card) return;
+  const gutter = parseFloat(getComputedStyle(menu).scrollPaddingLeft) || 0;
+  menu.scrollLeft +=
+    card.getBoundingClientRect().left -
+    menu.getBoundingClientRect().left -
+    gutter;
+}
 
 /** Previews come and go, so their links must not reach anyone who keeps them. */
 const preview = () => location.hostname.startsWith("preview-");
@@ -17,17 +27,22 @@ const preview = () => location.hostname.startsWith("preview-");
 export function Creator() {
   const [typedName, setName] = useState(""),
     [typedMessage, setMessage] = useState(""),
-    [style, setStyle] = useState<Style>("chocolate"),
+    [style, setStyle] = useState<Style>("strawberries"),
     [age, setAge] = useState(5);
   const [url, setUrl] = useState(""),
     [status, setStatus] = useState("");
   const name = clean(typedName),
     message = clean(typedMessage);
   const manual = useRef<HTMLInputElement>(null);
-  const { host, mode } = useStage(
+  const { host, stage, mode } = useStage(
     { flavour: style, count: age, name: name.slice(0, nameLimit) },
     false,
   );
+  useEffect(() => {
+    // On a phone the page's rounded top covers the foot of the scene.
+    if (mode === "live" && !matchMedia("(min-width: 860px)").matches)
+      stage.current?.frame(0, 30);
+  }, [mode, stage]);
   const over = name.length > nameLimit || message.length > noteLimit;
   async function share(copy: boolean) {
     try {
@@ -105,6 +120,37 @@ export function Creator() {
               }
             }}
           >
+            <fieldset>
+              <legend>Pick a cake</legend>
+              <div className="menu" ref={showPicked}>
+                {menu.map(({ title, cakes }) => (
+                  <div key={title} role="group" aria-label={title}>
+                    <span>{title}</span>
+                    {cakes.map((value) => (
+                      <label key={value}>
+                        <input
+                          type="radio"
+                          name="flavour"
+                          checked={style === value}
+                          onChange={() => setStyle(value)}
+                        />
+                        {/* A plain image: this site has no image server. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/cakes/${value}.webp`}
+                          alt=""
+                          width={88}
+                          height={88}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        {flavours[value].name}
+                      </label>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </fieldset>
             <small>Add a name, a note or both. Some emoji count twice.</small>
             <label>
               Birthday name{" "}
@@ -134,20 +180,6 @@ export function Creator() {
                 aria-invalid={message.length > noteLimit}
               />
             </label>
-            <fieldset>
-              <legend>Flavour</legend>
-              {styles.map((value) => (
-                <label key={value} className={value}>
-                  <input
-                    type="radio"
-                    name="flavour"
-                    checked={style === value}
-                    onChange={() => setStyle(value)}
-                  />
-                  {value[0].toUpperCase() + value.slice(1)}
-                </label>
-              ))}
-            </fieldset>
             <div className="step">
               Candles
               <button

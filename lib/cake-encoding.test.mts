@@ -6,6 +6,7 @@ import {
   generateCakeUrl,
   isNewerLink,
 } from "./cake-encoding.ts";
+import { flavours, menu, type Style } from "./flavours.ts";
 
 test("A cake keeps its name and note in any language", () => {
   const cake = { name: "花🌷", message: "जन्मदिन مبارक 🎂 مرحبا", age: 6 };
@@ -119,12 +120,7 @@ test("Names and notes may stand alone up to their UTF-16 limits", () => {
   );
 });
 test("Only permitted styles are written and chocolate is implicit", () => {
-  for (const style of [
-    "chocolate",
-    "vanilla",
-    "strawberry",
-    "rainbow",
-  ] as const) {
+  for (const style of Object.keys(flavours) as Style[]) {
     const url = generateCakeUrl({
       name: "",
       message: "祝你\t快乐\r\n🎉",
@@ -142,6 +138,12 @@ test("Only permitted styles are written and chocolate is implicit", () => {
       ),
     );
   }
+});
+test("The menu offers every flavour once, with its own name", () => {
+  const offered = menu.flatMap(({ cakes }) => cakes);
+  assert.deepEqual(offered.toSorted(), Object.keys(flavours).toSorted());
+  const names = offered.map((style) => flavours[style].name);
+  assert.equal(new Set(names).size, names.length);
 });
 test("A payload is at most 1400 UTF-8 bytes", () => {
   const json = '{"m":"x","a":1}'.padEnd(1400);

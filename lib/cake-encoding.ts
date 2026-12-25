@@ -1,11 +1,5 @@
-/** These travel in links people keep: never rename, remove or reuse one. */
-export const styles = [
-  "chocolate",
-  "vanilla",
-  "strawberry",
-  "rainbow",
-] as const;
-export type Style = (typeof styles)[number];
+import { isStyle, type Style } from "./flavours.ts";
+
 export interface CakeData {
   name: string;
   message: string;
@@ -37,9 +31,6 @@ function safeText(value: unknown, limit: number): value is string {
   return (
     typeof value === "string" && value.length <= limit && clean(value) === value
   );
-}
-export function isStyle(value: unknown): value is Style {
-  return styles.some((style) => style === value);
 }
 /**
  * `modern` cakes come from `/#v1.` and `/#v2.` links, which later makers may

@@ -12,6 +12,12 @@ function route() {
 }
 export default function Home() {
   const path = useSyncExternalStore(subscribe, route, () => "");
-  if (!path) return <div className="waiting" />;
+  if (!path)
+    return (
+      <div className="waiting">
+        {/* Shows by itself after a while, in case a script never arrives. */}
+        <p>This is taking a while. Reload the page to try again.</p>
+      </div>
+    );
   return path === "/" ? <Creator /> : <Recipient key={path} path={path} />;
 }

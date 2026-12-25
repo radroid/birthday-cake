@@ -26,8 +26,9 @@ import {
   type Material,
 } from "three";
 import type { Vector } from "../lib/confetti";
-import { candleColours, stripes, swirl } from "./cake";
-import { dice, drawing, fit, lathe, painted } from "./shapes";
+import { candleColours, stripes } from "./candles";
+import { swirl } from "./pantry";
+import { around, dice, drawing, fit, lathe, painted } from "./shapes";
 
 /** Where the cake stops, in front of everyone. */
 export const partyEnd = -31;
@@ -129,21 +130,31 @@ function guest(kind: Kind) {
       [0.001, 1.95],
     ].map(([r, y]) => new Vector3(r, y, 0)),
   );
-  const fur = new Color(coat),
-    tummy = new Color(light),
-    blend = new Color();
+  const outline = figure
+    .getPoints(20)
+    .map(({ x, y }) => [Math.max(0.001, x), y] as [number, number]);
+  parts.push([lathe(outline, 36), coat]);
+  /** How wide the body is at a height. */
+  const girth = (y: number) => {
+    const i = Math.max(
+      1,
+      outline.findIndex(([, high]) => high >= y),
+    );
+    const [r0, y0] = outline[i - 1],
+      [r1, y1] = outline[i];
+    return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+  };
+  // A patch of its own, so its edge is as smooth as its outline.
   parts.push([
-    lathe(
-      figure
-        .getPoints(20)
-        .map(({ x, y }) => [Math.max(0.001, x), y] as [number, number]),
-      36,
-    ),
-    (x, y, z) => {
-      const off = Math.hypot(x / 0.48, (y - 0.74) / 0.52);
-      const inside = z > 0 ? Math.max(0, Math.min(1, (1.08 - off) / 0.16)) : 0;
-      return blend.lerpColors(fur, tummy, inside);
-    },
+    around(40, 6, (u, v) => {
+      const angle = u * Math.PI * 2,
+        out = 1 - v;
+      const x = Math.cos(angle) * out * 0.5,
+        y = 0.74 + Math.sin(angle) * out * 0.54;
+      const puff = 0.012 + 0.02 * (1 - out * out);
+      return [x, y, Math.sqrt(Math.max(0, girth(y) ** 2 - x * x)) + puff];
+    }),
+    light,
   ]);
   for (const side of [-1, 1]) {
     ball(coat, [side * 0.34, 0.1, 0.36], [0.24, 0.13, 0.32]);

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { cakeFromPath, generateCakeUrl } from "./cake-encoding.ts";
+import { flavours } from "./flavours.ts";
 
 /**
  * Real links stay in chats for years. Every one of these has to open the same
@@ -150,10 +151,84 @@ const saved: [string, string, string, number, string][] = [
     10,
     "rainbow",
   ],
+  [
+    "/#v2.1TZFB7DG5rdU6FLSIu2YPeia51r4FKkkD2zaw8D6Kk7GmNw4lmZ4ntAR6qhVGezpMY4rIbIM80MtTFYz",
+    "Ana",
+    "Save me a slice!",
+    1,
+    "strawberries",
+  ],
+  [
+    "/#v2.JWycxg0jM7hZmMdWqDfrkpEH1xz7SvJreZ76XwF9Xi2HY0eWjUbyIYBzuL3d9WDstwTCRV0p6j",
+    "Ana",
+    "Save me a slice!",
+    2,
+    "confetti",
+  ],
+  [
+    "/#v2.5MzqgCf9pHe2AOhUeBKpCn2u0p5iwGM9WMJxGqp4EC0qLFOExMeMON3H2hh6gpe5SlzuAOTJcIRgr",
+    "Ana",
+    "Save me a slice!",
+    3,
+    "red-velvet",
+  ],
+  [
+    "/#v2.4jHaYnPMboImrqwykYJLFhPFkUVkr1Ht8N2Cj1znIKptaoX43GcG7IU2zExWxmrc62iqQlujF",
+    "Ana",
+    "Save me a slice!",
+    4,
+    "cookies",
+  ],
+  [
+    "/#v2.HCYNg5rh7GdCWlGuBzhefIaYDL17jzJpmEhXLvq6xVqeBZIB4B9Qju8f4fWbUjA1FNlCzl",
+    "Ana",
+    "Save me a slice!",
+    5,
+    "lemon",
+  ],
+  [
+    "/#v2.4jHaYnPMboImrqwykYJLFhPFkUVkr1Ht8N2Cj1znIKptaoX43GcGB4T5zqufQgv8H8PwuepA5",
+    "Ana",
+    "Save me a slice!",
+    6,
+    "caramel",
+  ],
+  [
+    "/#v2.1IeAKsPT1HLnvjhTDbcSrxLWwK7gMpQg1XUzL28UZPBpQSQhL9qOpZS8rKSd0nNjGUSdbsiCxetZ",
+    "Ana",
+    "Save me a slice!",
+    7,
+    "raspberry",
+  ],
+  [
+    "/#v2.191pxloDi20frjHBo1WmFuWkvH4mdxtBtnAhliYpAjjVNvlj3hG2xmXwMsSWub4AR53MsyQn",
+    "Ana",
+    "Save me a slice!",
+    8,
+    "tuxedo",
+  ],
+  [
+    "/#v2.HCYNg5rh7GdCWlGuBzhefIaYDL17jzJpmEhXLvq6xVqeBZIB4B9RBLxEMUFG6go0clOyjt",
+    "Ana",
+    "Save me a slice!",
+    9,
+    "mango",
+  ],
+  [
+    "/#v2.JWycxg0jM7hZmMdWqDfrkpEH1xz7SvJreZ76XwF9Xi2HY0eWjUbyAskMCYclfLzVUsujWJ43TR",
+    "Ana",
+    "Save me a slice!",
+    10,
+    "classic",
+  ],
 ];
 test("Every saved link still opens the same cake", () => {
   for (const [link, name, message, age, style] of saved)
     assert.deepEqual(cakeFromPath(link), { name, message, age, style }, link);
+});
+test("Every flavour on the menu has a saved link", () => {
+  const kept = new Set(saved.map(([, , , , style]) => style));
+  for (const style of Object.keys(flavours)) assert.ok(kept.has(style), style);
 });
 test("The maker writes exactly the saved v2 links", () => {
   for (const [link, name, message, age, style] of saved)

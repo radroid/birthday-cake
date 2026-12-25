@@ -10,25 +10,21 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
   type Object3D,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   PointLight,
   Quaternion,
   Raycaster,
   RepeatWrapping,
   Scene,
-  SphereGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
-  BackSide,
 } from "three";
-import type { Style } from "../lib/cake-encoding";
+import type { Style } from "../lib/flavours";
 import { confetti, type Vector } from "../lib/confetti";
 import { gestureFor, gustFrom, type Grab } from "../lib/gesture";
 import { revealTiming } from "../lib/reveal";
@@ -44,9 +40,13 @@ import {
   type Gust,
 } from "../lib/wind";
 import { flameSprites, smokeSprites, windRibbons } from "./air";
-import { bakeCake, cakeHeight, type CakeModel } from "./cake";
+import { bakeCake, type CakeModel } from "./cake";
 import { buildParty, partyColours, partyEnd } from "./party";
-import { drawing, lathe } from "./shapes";
+import { reflections } from "./reflections";
+import { drawing, lathe, painted } from "./shapes";
+import { distance, servedCake, servedMiddle } from "./framing";
+import { clamp, dish, reach, serve, smooth } from "./serving";
+import { cakeHeight, plateTop, tableDeep, tableTop, tableWide } from "./size";
 
 export interface Look {
   flavour: Style;
@@ -55,6 +55,8 @@ export interface Look {
   name: string;
 }
 export interface StageOptions {
+  /** Whether a slice is out from the start, to show what is inside. */
+  open?: boolean;
   look: Look;
   /** The maker can turn the cake but not blow it out. */
   playable: boolean;
@@ -74,51 +76,15 @@ export interface Stage {
   dispose(): void;
 }
 
-const plateTop = 2.17,
-  cakeTop = plateTop + cakeHeight,
+const cakeTop = plateTop + cakeHeight,
   flight = 2.9,
+  /** Seconds the slice takes to reach its plate. */
+  serving = 1.9,
   scraps = 420;
-const clamp = (value: number, low: number, high: number) =>
-  Math.max(low, Math.min(high, value));
-const smooth = (t: number) => {
-  const x = clamp(t, 0, 1);
-  return x * x * x * (x * (x * 6 - 15) + 10);
-};
 
 /** Lets the page answer taps and typing between two pieces of work. */
 const breather = () => new Promise((resolve) => setTimeout(resolve));
 
-/** A dim room with three soft lamps, for reflections in icing and china. */
-function reflections(renderer: WebGLRenderer) {
-  const room = new Scene();
-  const parts: Mesh[] = [];
-  const glow = (color: string, power: number) => {
-    const material = new MeshBasicMaterial({ side: BackSide });
-    material.color.set(color).multiplyScalar(power);
-    return material;
-  };
-  parts.push(new Mesh(new SphereGeometry(10, 24, 16), glow("#c79aa8", 0.55)));
-  const lamps: [number, number, number, number, string, number][] = [
-    [-5, 6, 3, 2.2, "#fff2dc", 9],
-    [6, 4, 4, 1.4, "#ffd2b0", 7],
-    [1, 7, -5, 2, "#d6ecff", 6],
-  ];
-  for (const [x, y, z, size, color, power] of lamps) {
-    const lamp = new Mesh(new SphereGeometry(size, 16, 12), glow(color, power));
-    (lamp.material as MeshBasicMaterial).side = DoubleSide;
-    lamp.position.set(x, y, z);
-    parts.push(lamp);
-  }
-  room.add(...parts);
-  const maker = new PMREMGenerator(renderer);
-  const target = maker.fromScene(room, 0.03);
-  maker.dispose();
-  parts.forEach((part) => {
-    part.geometry.dispose();
-    (part.material as MeshBasicMaterial).dispose();
-  });
-  return target;
-}
 function table() {
   const map = drawing(256, 32, (pen) => {
     pen.fillStyle = "#fff3e2";
@@ -131,21 +97,24 @@ function table() {
   const edge: [number, number][] = [];
   for (let i = 0; i <= 14; i++) {
     const y = 0.06 + (i / 14) * 1.35;
-    edge.push([2.33 + 0.3 * (1 - i / 14) ** 1.4, y]);
+    edge.push([2.63 + 0.3 * (1 - i / 14) ** 1.4, y]);
   }
   for (let i = 1; i <= 6; i++) {
     const bend = (i / 6) * (Math.PI / 2);
-    edge.push([2.19 + 0.14 * Math.cos(bend), 1.41 + 0.14 * Math.sin(bend)]);
+    edge.push([2.49 + 0.14 * Math.cos(bend), 1.41 + 0.14 * Math.sin(bend)]);
   }
   edge.push([0.001, 1.55]);
   const geometry = lathe(edge, 180);
   const spot = geometry.getAttribute("position");
+  // Deeper than it is wide, so a slice fits in front beside the stand.
+  const wide = tableWide / 2.49,
+    deep = tableDeep / 2.49;
   for (let i = 0; i < spot.count; i++) {
     const drop = smooth((1.5 - spot.getY(i)) / 1.6);
     const angle = Math.atan2(spot.getX(i), spot.getZ(i));
     const fold = 1 + Math.sin(angle * 15) * 0.075 * drop;
-    spot.setX(i, spot.getX(i) * fold);
-    spot.setZ(i, spot.getZ(i) * fold);
+    spot.setX(i, spot.getX(i) * fold * wide);
+    spot.setZ(i, spot.getZ(i) * fold * deep);
   }
   geometry.computeVertexNormals();
   const material = new MeshStandardMaterial({
@@ -246,6 +215,42 @@ export async function createStage(
   const trolley = new Group();
   const cloth = table();
   trolley.add(cloth.mesh);
+  const china = new Mesh(
+    painted([
+      [
+        lathe(
+          [
+            [0.001, 0.02],
+            [dish.foot - 0.04, 0.02],
+            [dish.foot, 0],
+            [dish.rim - 0.02, 0.07],
+            [dish.rim - 0.01, 0.085],
+            [dish.rim - 0.04, 0.085],
+            [dish.flat, 0.035],
+            [0.001, 0.035],
+          ],
+          56,
+        ),
+        "#fffaf2",
+      ],
+      [
+        lathe(
+          [
+            [dish.rim - 0.025, 0.07],
+            [dish.rim + 0.005, 0.08],
+            [dish.rim - 0.005, 0.098],
+            [dish.rim - 0.035, 0.092],
+          ],
+          56,
+        ),
+        "#f5b93f",
+      ],
+    ]),
+    new MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }),
+  );
+  china.position.set(dish.x, tableTop, dish.z);
+  china.castShadow = china.receiveShadow = true;
+  trolley.add(china);
   scene.add(trolley);
   const spinner = new Group();
   spinner.position.y = plateTop;
@@ -287,9 +292,22 @@ export async function createStage(
     breath = 0,
     breathTime = 0,
     idle = 0;
+  /** How far the slice is on its way: 0 in the cake, 1 on the little plate. */
+  let served = options.open ? 1 : 0;
+  /** Which way the cut faced when the slice set off. */
+  let leftFrom: number | undefined;
   let sweep: { started: number; delays: number[] } | undefined;
   let fired = 0;
   const smoking: { from: number; index: number }[] = [];
+
+  /**
+   * Cakes to throw away once the next one has been drawn. Until then they keep
+   * alive the shaders that both of them use.
+   */
+  const eaten: CakeModel[] = [];
+  function clearTable() {
+    for (const old of eaten.splice(0)) old.dispose();
+  }
 
   function dress(next: Look) {
     const name = next.name.trim();
@@ -302,12 +320,18 @@ export async function createStage(
     if (cake && name !== look.name.trim()) faceUntil = clock + 4;
     look = next;
     if (rebuilt) {
-      cake?.dispose();
+      if (cake) {
+        cake.group.removeFromParent();
+        cake.slice.removeFromParent();
+        eaten.push(cake);
+      }
       candles = arrange(next.count, Boolean(next.digits));
       fires = light(candles.length);
       const { flavour, digits } = next;
       cake = bakeCake({ flavour, candles, digits });
       spinner.add(cake.group);
+      trolley.add(cake.slice);
+      cake.part(served > 0);
     }
     cake?.write(name || "Happy birthday", family);
     party.write(name, family);
@@ -341,29 +365,32 @@ export async function createStage(
     nightSun = new Color("#b9a4ff"),
     daySun = new Color("#fff5e6"),
     nightFill = new Color("#6d3a78"),
-    dayFill = new Color("#e8f6ff"),
+    dayFill = new Color("#f2f6ff"),
     nightGround = new Color("#3a0f2a"),
-    dayGround = new Color("#ffb9c4");
+    dayGround = new Color("#ffe6cf");
 
   function pose(journey: number, day: number) {
     const gap = Math.max(140, height - top - bottom);
     const lens = 34 + 24 * journey;
     // Fit the cake into the part of the screen the page leaves free.
     const slope = Math.tan((lens * Math.PI) / 360);
-    const seenWide = 4.7 + 3.5 * journey,
-      seenTall = 4.3 + 3.6 * journey;
-    const far = Math.max(
-      seenWide / (2 * slope * (width / height)),
-      seenTall / (2 * slope * (gap / height)),
-    );
+    const wide = slope * (width / height),
+      tall = slope * (gap / height);
     const pitch = 0.42 - 0.24 * journey;
-    const middle = plateTop + 0.72 + 0.95 * journey;
+    const side = options.open ? servedMiddle.x : 0,
+      middle = options.open ? servedMiddle.y : plateTop + 0.72 + 0.95 * journey;
+    const far = options.open
+      ? 1.04 * distance(servedCake, servedMiddle, pitch, wide, tall)
+      : Math.max(
+          (4.7 + 3.5 * journey) / (2 * wide),
+          (4.3 + 3.6 * journey) / (2 * tall),
+        );
     const z = trolley.position.z;
-    target.set(0, middle, z);
+    target.set(side, middle, z);
     const drift = still ? 0 : Math.sin(clock * 0.35) * 0.12;
     const swoop = Math.sin(journey * Math.PI);
     eye.set(
-      drift + swoop * 1.1,
+      side + drift + swoop * 1.1,
       middle + Math.sin(pitch) * far - swoop * 0.5,
       z + Math.cos(pitch) * far,
     );
@@ -384,17 +411,34 @@ export async function createStage(
     fog.far = far + 7 + 80 * day;
     sun.color.lerpColors(nightSun, daySun, day);
     sun.intensity = 0.4 + 2.9 * day;
-    key.intensity = 17 * (1 - day);
+    key.intensity = (options.open ? 34 : 17) * (1 - day);
     key.position.set(-2.2, cakeTop + 1, z + 5);
     sun.position.set(-5, 12, z + 6 - 11 * (1 - day));
     sun.target.position.set(0, 1.5, z - 1);
     fill.color.lerpColors(nightFill, dayFill, day);
     fill.groundColor.lerpColors(nightGround, dayGround, day);
-    fill.intensity = 0.3 + 1.75 * day;
-    scene.environmentIntensity = 0.2 + 0.5 * day;
+    fill.intensity = 0.3 + 1.15 * day;
+    scene.environmentIntensity = 0.2 + 0.4 * day;
     // Lights on: a short bright blink, like a room waking up.
     const blink = day > 0 && day < 1 ? Math.sin(day * Math.PI) * 0.35 : 0;
     renderer.toneMappingExposure = 1 + 0.14 * day + blink;
+  }
+
+  /** Puts the slice where it has got to. */
+  function placeSlice() {
+    const { slice, middle, lift } = cake!;
+    const { x, y, z, crust } = serve(served, angle + middle, lift, leftFrom);
+    slice.rotation.y = crust - middle;
+    slice.position.set(
+      x - Math.sin(crust) * reach,
+      y - lift,
+      z - Math.cos(crust) * reach,
+    );
+  }
+  /** Where a flame is now, whether or not its candle left with the slice. */
+  function wickAt(index: number) {
+    point.copy(cake!.wicks[index]);
+    return (cake!.leaves[index] ? cake!.slice : spinner).localToWorld(point);
   }
 
   const felt = { x: 0, z: 0 };
@@ -531,6 +575,15 @@ export async function createStage(
     // While a finger holds the cake, only the finger turns it.
     if (dragging !== "turn") angle += spinSpeed * dt;
     spinner.rotation.y = angle;
+    if (since > flight + 0.5 && served < 1) {
+      if (!served) {
+        cake!.part(true);
+        leftFrom = angle + cake!.middle;
+      }
+      served = still ? 1 : Math.min(1, served + dt / serving);
+    }
+    placeSlice();
+    trolley.updateMatrixWorld();
 
     gusts.forEach((gust) => (gust.age += dt));
     gusts = gusts.filter((gust) => gust.age < 1);
@@ -551,9 +604,8 @@ export async function createStage(
     let glow = 0,
       glowX = 0,
       glowZ = 0;
-    cake!.wicks.forEach((wick, i) => {
-      point.copy(wick);
-      spinner.localToWorld(point);
+    cake!.wicks.forEach((_, i) => {
+      wickAt(i);
       const flame = fires[i];
       flames.set(
         i,
@@ -589,8 +641,7 @@ export async function createStage(
       }
       if (Math.floor(age / 0.1) === Math.floor((age - dt) / 0.1) && age > dt)
         continue;
-      point.copy(cake!.wicks[index]);
-      spinner.localToWorld(point);
+      wickAt(index);
       smoke.puff(point, fires[index].leanX * 0.8, fires[index].leanZ * 0.8);
     }
     smoke.step(dt, windNear);
@@ -633,10 +684,12 @@ export async function createStage(
     thing.frustumCulled = false;
     culled.push(thing);
   });
+  cake!.part(true);
   await breather();
   await renderer.compileAsync(scene, camera);
   renderer.setSize(8, 8, false);
   renderer.render(scene, camera);
+  cake!.part(served > 0);
   culled.forEach((thing) => (thing.frustumCulled = true));
   resize();
   clock = 0;
@@ -666,6 +719,7 @@ export async function createStage(
     if (resized) resize();
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+    clearTable();
   }
   function run() {
     cancelAnimationFrame(frame);
@@ -793,9 +847,12 @@ export async function createStage(
       clearTimeout(lost);
       document.removeEventListener("visibilitychange", run);
       watcher.disconnect();
+      clearTable();
       cake?.dispose();
       party.dispose();
       cloth.dispose();
+      china.geometry.dispose();
+      china.material.dispose();
       mirror.dispose();
       for (const mesh of [flames.mesh, smoke.mesh, ribbons.mesh, paperMesh]) {
         mesh.geometry.dispose();
