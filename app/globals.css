@@ -246,6 +246,14 @@ blockquote:focus {
 }
 
 /* Making a cake */
+.testing {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #ffe9a8;
+  color: #4a0f2c;
+  font-weight: 600;
+}
 .counter {
   position: sticky;
   top: 0;

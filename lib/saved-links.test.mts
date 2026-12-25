@@ -1,0 +1,180 @@
+import { test } from "node:test";
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
+import { cakeFromPath, generateCakeUrl } from "./cake-encoding.ts";
+
+/**
+ * Real links stay in chats for years. Every one of these has to open the same
+ * cake forever, so add lines here but never change or remove one. They were
+ * written by a separate encoder, not by the code under test.
+ */
+const saved: [string, string, string, number, string][] = [
+  [
+    "/#v2.ALkvMxoepdvEpheCHY3yA7tKxxA7ROOC43EnPVZityciHwO4rP4FIL",
+    "Ana",
+    "Save me a slice!",
+    5,
+    "chocolate",
+  ],
+  [
+    "/#v2.4jHaYnPMboImrqwykYJLFhPFkUVkr1Ht8N2Cj1znIKptaoX43GcGB4T5zqufQnej9PEyPxvkz",
+    "Ana",
+    "Save me a slice!",
+    6,
+    "vanilla",
+  ],
+  [
+    "/#v2.5MzqgCf9pHe2AOhUeBKpCn2u0p5iwGM9WMJxGqp4EC0qLFOExMeMWwOCaCUD5IKmulUQLHf4XqiTN",
+    "Ana",
+    "Save me a slice!",
+    7,
+    "strawberry",
+  ],
+  [
+    "/#v2.4jHaYnPMboImrqwykYJLFhPFkUVkr1Ht8N2Cj1znIKptaoX43GcGEqS90SrntgJWxTA2KMuHl",
+    "Ana",
+    "Save me a slice!",
+    8,
+    "rainbow",
+  ],
+  ["/#v2.FTNy0LC7fHBkJivcc33WSiL", "", "寿", 5, "chocolate"],
+  [
+    "/#v2.2A1vGljktJmrxsXbXaqAnOTDfZHeMqyg9CMjWieadKRlqBP0EfcRgQC1ztyFFJY4fFdNQeg25jzPli0gP2Ik4HF0sqzt",
+    "👩🏿‍🦱 Adé",
+    "👋🏿🎂",
+    12,
+    "rainbow",
+  ],
+  [
+    "/#v2.GqHi44aKZlXN46oPmKoVfTr6taketAntsMj8iOOv8Kk5lvkpoa00XyTzTWxu0zuOcIjDnF9BIoGWGpwKJCkvhjmMYlhVZPK483PNjEbNpbdfH6TKn",
+    "עידו",
+    "يوم ميلاد سعيد يا نور",
+    1,
+    "strawberry",
+  ],
+  [
+    "/#v2.3ABRKzdgpYdG5NNSKeUA6gfhbe2RA09vmTakzQ5CDASGpkryGBFKiJHRhg5zdQ3gbz5iP5gmCZk2s508dDX7uF40divlVzJGpGeJrbK9",
+    "Line\tup",
+    'One\r\nTwo\n"Three" \\ </script>',
+    7,
+    "vanilla",
+  ],
+  [
+    "/#v1.eyJuIjoiQW5hIiwibSI6IlNhdmUgbWUgYSBzbGljZSEiLCJhIjo1fQ",
+    "Ana",
+    "Save me a slice!",
+    5,
+    "chocolate",
+  ],
+  [
+    "/#v1.eyJuIjoiQW5hIiwibSI6IlNhdmUgbWUgYSBzbGljZSEiLCJhIjo2LCJzIjoidmFuaWxsYSJ9",
+    "Ana",
+    "Save me a slice!",
+    6,
+    "vanilla",
+  ],
+  [
+    "/#v1.eyJuIjoiQW5hIiwibSI6IlNhdmUgbWUgYSBzbGljZSEiLCJhIjo3LCJzIjoic3RyYXdiZXJyeSJ9",
+    "Ana",
+    "Save me a slice!",
+    7,
+    "strawberry",
+  ],
+  [
+    "/#v1.eyJuIjoiQW5hIiwibSI6IlNhdmUgbWUgYSBzbGljZSEiLCJhIjo4LCJzIjoicmFpbmJvdyJ9",
+    "Ana",
+    "Save me a slice!",
+    8,
+    "rainbow",
+  ],
+  [
+    "/#v1.eyJuIjoi8J-RqfCfj7_igI3wn6axIEFkw6kiLCJtIjoi5a-_INmK2YjZhSDZhdmK2YTYp9ivINiz2LnZitivIiwiYSI6MTIsInMiOiJyYWluYm93In0",
+    "👩🏿‍🦱 Adé",
+    "寿 يوم ميلاد سعيد",
+    12,
+    "rainbow",
+  ],
+  [
+    "/cake/eyJtIjoiRup0ZSDgIG1pbnVpdCEiLCJhIjoxLCJzIjoiY2hvY29sYXRlIn0/",
+    "",
+    "Fête à minuit!",
+    1,
+    "chocolate",
+  ],
+  [
+    "/cake/eyJtIjoiRup0ZSDgIG1pbnVpdCEiLCJhIjo0MCwicyI6InZhbmlsbGEifQ/",
+    "",
+    "Fête à minuit!",
+    40,
+    "vanilla",
+  ],
+  [
+    "/cake/eyJtIjoiRup0ZSDgIG1pbnVpdCEiLCJhIjoxMDAsInMiOiJzdHJhd2JlcnJ5In0/",
+    "",
+    "Fête à minuit!",
+    100,
+    "strawberry",
+  ],
+  [
+    "/cake/eyJtIjoiRup0ZSDgIG1pbnVpdCEiLCJhIjoxNTAsInMiOiJyYWluYm93In0/",
+    "",
+    "Fête à minuit!",
+    150,
+    "rainbow",
+  ],
+  [
+    "/cake/eyJuIjoiWm_rIiwibSI6IkJvbiBhbm5pdmVyc2FpcmUiLCJjIjoxLCJzIjoiY2hvY29sYXRlIn0/",
+    "Zoë",
+    "Bon anniversaire",
+    1,
+    "chocolate",
+  ],
+  [
+    "/cake/eyJuIjoiWm_rIiwibSI6IkJvbiBhbm5pdmVyc2FpcmUiLCJjIjo0LCJzIjoidmFuaWxsYSJ9/",
+    "Zoë",
+    "Bon anniversaire",
+    4,
+    "vanilla",
+  ],
+  [
+    "/cake/eyJuIjoiWm_rIiwibSI6IkJvbiBhbm5pdmVyc2FpcmUiLCJjIjo3LCJzIjoic3RyYXdiZXJyeSJ9/",
+    "Zoë",
+    "Bon anniversaire",
+    7,
+    "strawberry",
+  ],
+  [
+    "/cake/eyJuIjoiWm_rIiwibSI6IkJvbiBhbm5pdmVyc2FpcmUiLCJjIjoxMCwicyI6InJhaW5ib3cifQ/",
+    "Zoë",
+    "Bon anniversaire",
+    10,
+    "rainbow",
+  ],
+];
+test("Every saved link still opens the same cake", () => {
+  for (const [link, name, message, age, style] of saved)
+    assert.deepEqual(cakeFromPath(link), { name, message, age, style }, link);
+});
+test("The maker writes exactly the saved v2 links", () => {
+  for (const [link, name, message, age, style] of saved)
+    if (link.startsWith("/#v2."))
+      assert.equal(
+        generateCakeUrl({ name, message, age, style: style as "chocolate" }),
+        link,
+      );
+});
+test("The longest cake the maker allows survives the trip", () => {
+  const cake = {
+    name: "福".repeat(50),
+    message: "寿".repeat(200),
+    age: 12,
+    style: "strawberry",
+  } as const;
+  const link = generateCakeUrl(cake);
+  assert.equal(link.length, 1065);
+  assert.equal(
+    createHash("sha256").update(link).digest("hex"),
+    "840ff7e8f54053ccda9378c5e79fddb8d50986ce9f3810ffede4134ead740b1d",
+  );
+  assert.deepEqual(cakeFromPath(link), cake);
+});
