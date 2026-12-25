@@ -14,7 +14,7 @@ People keep these links, so every one ever sent has to open the same cake foreve
 - A new field is a new optional key, and leaving it out means what happens today. If ignoring it would show the wrong cake, start `v3`.
 - Limits in the reader may only widen, and the reader has to be live before the maker uses them.
 
-The cake and the party are drawn in code in `scene/`; the rules for wind, swipes, confetti and the slice are plain functions in `lib/`. The drawn cake in `components/cake.tsx` covers slow loading and phones without WebGL, so keep both able to reach the note. Replace `public/cake.jpg` when the look changes, because it is the picture in chat previews.
+The cake and the party are drawn in code in `scene/`; the rules for wind, swipes, confetti and the slice are plain functions in `lib/`. While the 3D cake loads there is only candlelight, never a stand-in that turns into it. The drawn cake in `components/cake.tsx` is for phones without WebGL, or still loading after 12 seconds, so keep both able to reach the note. Replace `public/cake.jpg` when the look changes, because it is the picture in chat previews.
 
 ## Adding a cake
 

@@ -80,13 +80,40 @@ small,
   clip-path: inset(50%);
 }
 
-/* The 3D scene, and the drawn cake that stands in for it. */
+/*
+ * The 3D scene. Until it is ready there is only candlelight. The drawn cake is
+ * for phones that cannot show the scene at all.
+ */
 .waiting,
 .gift,
 .counter {
   background: radial-gradient(circle at 50% 46%, #6d1c41, var(--night) 62%);
 }
+.waiting::before,
+.gift::before,
+.counter::before {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--flames, 50% 32%),
+    #ffd694cc,
+    #ffa04d73 44px,
+    #ff7a3c26 110px,
+    transparent 190px
+  );
+  content: "";
+}
+.early canvas,
+.early footer :is(button, small) {
+  visibility: hidden;
+  opacity: 0;
+}
+.world canvas,
+.gift footer :is(button, small) {
+  transition: opacity 0.9s;
+}
 .waiting {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 100svh;
@@ -95,6 +122,7 @@ small,
   text-align: center;
 }
 .waiting p {
+  position: relative;
   animation: arrive 0.6s 8s both;
 }
 .world,
@@ -117,9 +145,7 @@ small,
   display: grid;
   place-items: center;
   pointer-events: none;
-}
-.drawn.late {
-  animation: arrive 0.4s 1.2s both;
+  animation: arrive 0.4s both;
 }
 @keyframes arrive {
   from {
@@ -263,6 +289,7 @@ blockquote:focus {
   font-weight: 600;
 }
 .counter {
+  --flames: 41% 15%;
   position: sticky;
   top: 0;
   height: clamp(250px, 44svh, 420px);
@@ -428,7 +455,7 @@ output {
   }
 }
 
-/* Motion for the drawn cake */
+/* Motion while the 3D cake loads, and for the drawn one */
 .party {
   position: fixed;
   inset: 0;
@@ -440,6 +467,15 @@ output {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .waiting::before,
+  .early::before {
+    animation: glow 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    from {
+      opacity: 0.55;
+    }
+  }
   .fire {
     animation: flicker 0.62s ease-in-out infinite alternate;
     transform-box: fill-box;

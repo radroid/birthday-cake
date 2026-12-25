@@ -52,7 +52,8 @@ function Gift({ cake }: { cake: CakeData }) {
       onParty: () => setPhase("party"),
     },
   );
-  const live = mode === "live";
+  const live = mode === "live",
+    early = mode === "loading";
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     const above = top.current,
@@ -85,10 +86,12 @@ function Gift({ cake }: { cake: CakeData }) {
       ? `Happy birthday, ${cake.name}!`
       : "Happy birthday!";
   return (
-    <div className={phase === "lit" ? "gift" : "gift awake"}>
+    <div
+      className={early ? "gift early" : phase === "lit" ? "gift" : "gift awake"}
+    >
       <div ref={host} className="world" />
-      {!live && (
-        <div className={mode === "flat" ? "drawn" : "drawn late"}>
+      {mode === "flat" && (
+        <div className="drawn">
           <Cake
             count={count}
             flavour={cake.style}
@@ -136,9 +139,11 @@ function Gift({ cake }: { cake: CakeData }) {
             message={news}
             say={setNews}
             idle={
-              live
-                ? "Swipe across the candles to blow. Drag the cake to turn it."
-                : "Make a wish and blow out the candles."
+              early
+                ? "Lighting the candles…"
+                : live
+                  ? "Swipe across the candles to blow. Drag the cake to turn it."
+                  : "Make a wish and blow out the candles."
             }
             hear={(sound) => {
               // The mic can outlive a switch between the scene and the drawing.

@@ -61,10 +61,10 @@ export function Creator() {
   }
   return (
     <div className="maker">
-      <div className="counter">
+      <div className={mode === "loading" ? "counter early" : "counter"}>
         <div ref={host} className="world" />
-        {mode !== "live" && (
-          <div className={mode === "flat" ? "drawn" : "drawn late"}>
+        {mode === "flat" && (
+          <div className="drawn">
             <Cake count={age} flavour={style} />
           </div>
         )}
