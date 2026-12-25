@@ -1,9 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Look, Stage } from "../scene/stage";
 
+/** How long to wait for the 3D cake, in ms, before showing the drawn one. */
+const patience = 12_000;
+
 /**
- * Loads the 3D scene into `host`. "loading" shows the drawn cake, which also
- * takes over ("flat") when the scene cannot run or someone was quicker.
+ * Loads the 3D scene into `host`. The drawn cake only takes over ("flat") when
+ * the scene cannot run or takes too long, and then it stays, so nobody sees
+ * one cake turn into another.
  */
 export function useStage(
   look: Look,
@@ -54,11 +58,24 @@ export function useStage(
       }
     },
   );
+  const giveUp = useEffectEvent(() => {
+    if (mode === "loading") goFlat();
+  });
   useEffect(() => {
-    let here = true;
+    let here = true,
+      timer = 0;
+    // Time in another app does not count.
+    function wait() {
+      clearTimeout(timer);
+      if (!document.hidden) timer = window.setTimeout(giveUp, patience);
+    }
+    wait();
+    document.addEventListener("visibilitychange", wait);
     if (host.current) void start(host.current, () => here);
     return () => {
       here = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", wait);
       stage.current?.dispose();
       stage.current = undefined;
     };
