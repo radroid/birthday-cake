@@ -221,6 +221,41 @@ const saved: [string, string, string, number, string][] = [
     10,
     "classic",
   ],
+  [
+    "/#v2.1IeAKsPT1HLnvjhTDbcSrxLWwK7gMpQg1XUzL28UZPBpQSQhL9qOmSQasTrPn4L7N2qhkPEyAUP7",
+    "Ana",
+    "Save me a slice!",
+    1,
+    "shortcake",
+  ],
+  [
+    "/#v2.4jHaYnPMboImrqwykYJLFhPFkUVkr1Ht8N2Cj1znIKptaoX43GcG3WUzyd0OUyon91pbzeqZ3",
+    "Ana",
+    "Save me a slice!",
+    2,
+    "truffle",
+  ],
+  [
+    "/#v2.PB8ov0LHoVbtRTpIFC1MmW1MYunn7ZJbJwSCiFrdPqtRJRdtCmVaMmdOckPgzNLPehGyjhvNr0SbRHdP1Z",
+    "Ana",
+    "Save me a slice!",
+    3,
+    "caramel-crunch",
+  ],
+  [
+    "/#v2.191pxloDi20frjHBo1WmFuWkvH4mdxtBtnAhliYpAjjVNvlj3hG2vxD5ZAt6WswDxTsqPFW9",
+    "Ana",
+    "Save me a slice!",
+    4,
+    "carrot",
+  ],
+  [
+    "/#v2.1fy0QFNPtYYWSvT9nKjde4KDdAAXapFow6LMSUjVSkkOumI8hwmIRV1VLV9F469zoePzVm4425lwDmH49zoL",
+    "Ana",
+    "Save me a slice!",
+    5,
+    "nutty-chocolate",
+  ],
 ];
 test("Every saved link still opens the same cake", () => {
   for (const [link, name, message, age, style] of saved)

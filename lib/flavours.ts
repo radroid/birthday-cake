@@ -45,6 +45,28 @@ const cheesecakes = {
     drawn: ["#b87f3c", "#ffe9b4", "#f0c777", "#a5692f"],
   },
 } satisfies Record<string, Flavour>;
+const layerCakes = {
+  shortcake: {
+    name: "Strawberry shortcake",
+    drawn: ["#eadbb8", "#fffdf6", "#fff4dc", "#d9c49a"],
+  },
+  truffle: {
+    name: "Chocolate truffle",
+    drawn: ["#2a130d", "#f7ebd2", "#6b4a38", "#1f0b07"],
+  },
+  "caramel-crunch": {
+    name: "Caramel crunch",
+    drawn: ["#b98a5c", "#fff6e2", "#dcb88c", "#94541c"],
+  },
+  carrot: {
+    name: "Carrot & walnut",
+    drawn: ["#b9783a", "#f7dcaa", "#dba45c", "#9c5f2a"],
+  },
+  "nutty-chocolate": {
+    name: "Nutty chocolate",
+    drawn: ["#7d5a30", "#d9bd85", "#ab8649", "#4a2a18"],
+  },
+} satisfies Record<string, Flavour>;
 const partyCakes = {
   chocolate: {
     name: "Chocolate drip",
@@ -65,12 +87,13 @@ const partyCakes = {
 } satisfies Record<string, Flavour>;
 
 /** The keys travel inside links people keep, so never rename or remove one. */
-export const flavours = { ...cheesecakes, ...partyCakes };
+export const flavours = { ...cheesecakes, ...layerCakes, ...partyCakes };
 export type Style = keyof typeof flavours;
 
 const names = <T extends object>(shelf: T) => Object.keys(shelf) as (keyof T)[];
 export const menu: { title: string; cakes: Style[] }[] = [
   { title: "Cheesecakes", cakes: names(cheesecakes) },
+  { title: "Layer cakes", cakes: names(layerCakes) },
   { title: "Party cakes", cakes: names(partyCakes) },
 ];
 export function isStyle(value: unknown): value is Style {
